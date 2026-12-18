@@ -5,6 +5,14 @@ with a fresh request cycle or boot it once per worker. [Phrust 1.0.1](https://gi
 includes [configurable worker input](docs/native-request.md) and supports an
 optional [PSR-7 adapter](php/psr7/README.md).
 
+**On the 1.1.0 development branch** you can keep a catalog worker warm
+and give each checkout request a fresh PHP child on the same HTTP server.
+[Try the mixed-pool example](docs/1.1.0.md#try-it-locally) with the source
+build. The optional [worker lifecycle](php/core/README.md),
+[Symfony 7.4](php/symfony/README.md) and [Laravel 13](php/laravel/README.md)
+packages support request cleanup and application-defined settings refresh.
+The public installer still serves 1.0.1.
+
 ## Install
 
 The Linux x86-64 binary includes PHP 8.5.13 ZTS and needs glibc 2.35+ and libgcc.
@@ -32,6 +40,7 @@ phrust serve --config phrust.toml
 | mode | isolation by | needs from the application |
 |---|---|---|
 | `request-cycle` (default) | PHP's request shutdown, as php-fpm does | nothing |
+| `single-use` (1.1 preview) | one fresh child per HTTP request | a public controller under `php.docroot` |
 | `worker` | the application, between requests | a worker script |
 | `fork-per-request` | a fresh process forked from a warm zygote | an entry script that runs once |
 

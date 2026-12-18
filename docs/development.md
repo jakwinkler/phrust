@@ -19,6 +19,25 @@ A shell, when you want one:
 docker compose run --rm dev bash
 ```
 
+## Verify the 1.1 preview
+
+Run these inside the standard development image. The final adapter check
+uses disposable copies of the Laravel and Symfony fixtures installed by
+`bash tests/setup-apps.sh`. Install those fixtures in a test checkout.
+The mixed-pool and core checks create their own temporary applications.
+
+```bash
+cargo build --locked --release -p phrust
+php -n php/core/tests/lifecycle.php
+python3 -B tests/mixed_pools.py target/release/phrust
+python3 -B tests/core.py target/release/phrust --process-only
+python3 -B tests/framework_adapters.py target/release/phrust --process-only
+```
+
+With a ZTS build, substitute `target/zts/release/phrust` and remove
+`--process-only` to check the adapters in both worker backends.
+The [routing walkthrough](1.1.0.md) explains what the tests exercise.
+
 ## Build with thread-safe PHP
 
 The standard dev image supplies non-thread-safe PHP (NTS). For

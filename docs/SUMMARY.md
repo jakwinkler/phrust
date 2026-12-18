@@ -8,6 +8,7 @@
 - [Running Symfony on phrust](running-symfony.md)
 - [Running Laravel on phrust](running-laravel.md)
 - [Configuration](configuration.md)
+- [1.1.0 preview — process isolation by route](1.1.0.md)
 - [Worker mode](worker-mode.md)
   - [Native requests and PSR-7](native-request.md)
   - [AMPHP (Experimental)](amphp.md)

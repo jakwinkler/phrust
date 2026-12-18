@@ -1,12 +1,13 @@
 # Configuration
 
 Configure the server in `phrust.toml`. Command-line flags override corresponding
-file settings. Unknown Phrust configuration keys fail validation. The optional
+file settings. A declared `single-use` default rejects a conflicting
+`--mode` override. Unknown Phrust configuration keys fail validation. The optional
 [shared cache and session store](shared-store.md) uses a `[store]` table.
 Omit it to keep PHP's existing session backend and disable shared storage.
 See the [section-by-section reference](https://phrust.dev/docs/configuration)
-for all keys, default values and examples, including routed pools and their
-environment variables.
+for the released configuration format. The development build also supports
+[mixed process pools](1.1.0.md#mixed-configuration).
 
 ```bash
 phrust serve --config /etc/phrust.toml
@@ -450,7 +451,7 @@ credentials in a config file.
 
 ### `request_format`
 
-The RC2 worker pool accepts `"cgi"` (default) or `"native"`. The CLI
+The worker pool accepts `"cgi"` (default) or `"native"`. The CLI
 option `--request-format cgi|native` overrides the pool default. An explicit
 `[[pool.route]]` value wins for that route. Restart to apply a change.
 
@@ -618,6 +619,12 @@ The shutdown destroys everything userland created, so an application that
 assumes one request per process works unchanged. This is what php-fpm does, and
 it measures **456 req/s on Magento against php-fpm's 437**.
 
+**`single-use` (1.1 preview)** runs a normal PHP request cycle and retires
+the child after one request. The master verifies retirement and discards
+the child socket. The client can keep the HTTP connection open. This mode
+requires `php.docroot` and a public controller. It rejects worker scripts,
+native input, preboot, `php.boot`, direct dispatch and in-process workers.
+
 **`fork-per-request`** — the whole process is torn down: a child is forked per request from a zygote holding a
 booted application, skipping the bootstrap entirely. Costs about 1 ms per
 request in `fork()` and copy-on-write faults, and requires an entry script that
@@ -636,6 +643,7 @@ have a reason** — it then follows the isolation model:
 |---|---|---|
 | `request-cycle` | `0` | PHP shuts down each request |
 | `worker` | `0` — never recycle | matches php-fpm's `pm.max_requests = 0` |
+| `single-use` | `1` | fixed by the policy, any other limit fails validation |
 | `fork-per-request` | `1` | serving exactly one request *is* that model |
 
 Setting it to `1` under `worker` rebuilds the application for every request.
@@ -673,3 +681,34 @@ master runtime thread. The PHP processes still run in parallel.
 Set `TOKIO_WORKER_THREADS` in the server environment to override the thread
 count. If the master also serves substantial static traffic, benchmark that
 traffic together with PHP requests when choosing the setting.
+
+### `[[pool.route]]` in the 1.1 preview
+
+A `single-use` default or any new routing field opts the whole plan into
+mixed process routing. Declare a mode on every route. The default may use
+`single-use`, `request-cycle` or `worker`. Mixed plans require master
+dispatch and a document root. They reject `direct`, `in_process`, AMPHP,
+`preboot`, `php.boot` and `fork-per-request`. The legacy
+[prefix-only worker format](worker-mode.md#one-worker-per-area) keeps its
+existing inheritance and longest-prefix behavior.
+
+| Route field | Meaning |
+|---|---|
+| `mode` | Choose `worker`, `request-cycle` or `single-use`. |
+| `children` | Positive slot count for this pool, default 4. Add the default, fallback and all route capacities to size the service. |
+| `prefix` | Absolute literal path matched on segment boundaries. Mutually exclusive with `matches`. |
+| `matches` | Nonempty list of one-key path selectors. Use `exact`, `prefix`, `glob` or `regex`. All entries share one pool. |
+| `name` | Unique metrics label. Required for `matches`. With a simple prefix the label defaults to that prefix. |
+| `methods` | Optional nonempty list of HTTP method tokens. Only valid on worker routes with a single-use default. A mismatch goes to the default. |
+| `index` | Public PHP file relative to `php.docroot`. Defaults to `php.index`. It supplies public script metadata in worker mode and executes directly for fresh request cycles. |
+| `worker` | Required bootstrap script for a worker. Omit for all other modes. |
+| `request_format` | Workers inherit the pool input format unless overridden. Fresh cycles always use CGI. |
+| `requests_per_child` | Mixed routes use their own mode's default when omitted. Single-use always means one. |
+| `env` | Environment variables added to this pool's inherited process environment. |
+
+A stronger explicit isolation policy takes priority over a more specific
+resident path. The default applies only after explicit selection. Configure
+`pool.fallback_children` above zero for any `[[routing.fallback]]` rules.
+Real PHP files other than the selected public controller can execute only
+when their selected pool is single-use. See the [complete routing example](1.1.0.md#several-paths-one-pool)
+for pattern syntax, precedence and path decoding.

@@ -1,9 +1,13 @@
 # Worker mode
 
 The application boots once and then serves requests, like any long-running
-service. It is the only one of phrust's three models that does not rebuild your
-application on every request — and therefore the only one that can be faster
-than php-fpm rather than equal to it.
+service. The application must clear request-specific state after each call.
+
+The [1.1 development build](1.1.0.md) can restrict resident workers to
+selected routes and send checkout or payment traffic to single-use PHP
+children. The optional `phrust/core`, `phrust/symfony` and `phrust/laravel`
+packages provide a serial request loop and
+[settings refresh callbacks](1.1.0.md#keeping-resident-settings-current).
 
 Regular workers reset PHP session state and clear the previous request's
 diagnostic before parsing the next request. `error_get_last()` returns
@@ -151,10 +155,11 @@ in it are Symfony-specific and none of them are obvious:
 *runs* the application — that is exactly what `public/index.php` wants and what a
 worker must not have, because the worker owns the loop.
 
-**Reset the container yourself.** Symfony resets stateful services between
-requests only under Messenger; for HTTP it relies on the process dying, and it
-no longer does. `services_resetter` is public precisely so a long-running
-process can call it:
+**Reset the container once per request.** The Symfony 7.4 adapter runs
+the kernel's pending reset during cleanup. If you maintain a manual worker
+loop, check which services the kernel resets before adding your own reset
+call. For example, a worker with a public `services_resetter` can invoke it
+after termination.
 
 ```php
 $resetter = $kernel->getContainer()->get('services_resetter');
@@ -609,8 +614,9 @@ configurable: a generated asset is precisely the case a fresh process is for.
 phrust runs both pools under one master, as two zygotes. It stays one binary and
 one port, which is the whole argument for phrust on a Magento host.
 
-Worker mode only. Under the other models the entire pool already tears down
-between requests, so there is nothing to protect, and setting it logs a warning.
+This applies to legacy worker mode and to all mixed plans. In a mixed
+plan each configured fallback needs dedicated capacity in the shared
+fallback pool. Legacy non-worker modes warn and ignore the setting.
 
 **It does not work with `pool.direct`.** Direct mode takes the master out of the
 request path, and the master is what makes this decision. The two features are
@@ -619,6 +625,9 @@ script does its own routing and needs no fallbacks. Setting both warns at
 startup and the fallback pool is not started.
 
 ## One worker per area
+
+This section covers legacy worker-only configurations. For per-route
+lifecycles and pattern lists see [mixed process pools](1.1.0.md).
 
 Each route prefix must be unique. Phrust rejects identical prefixes at
 startup so that each configured pool can receive requests and has a unique

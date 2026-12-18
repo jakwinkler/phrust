@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0 (unreleased)
+
+- Mix single-use children, reusable request cycles and resident workers
+  under one process-based HTTP master. Select a pool on each request by
+  literal prefix, exact path, glob or regex. Expose the selected policies
+  in `phrust_pool_policy_info`.
+- Support per-route controllers, recycling limits and method restrictions
+  on worker routes with a single-use default.
+- Add optional local Composer packages for serial PHP workers, Symfony 7.4
+  and Laravel 13 with request cleanup and configuration revision callbacks.
+
 ## 1.0.1 (2026-12-17)
 
 - Clear stale PHP diagnostics between warm requests, rebuild lazy globals
