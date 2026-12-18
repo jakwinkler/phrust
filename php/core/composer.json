@@ -1,0 +1,12 @@
+{
+    "name": "phrust/core",
+    "description": "Application lifecycle and configuration refresh for serial Phrust workers",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.3"
+    },
+    "autoload": {
+        "psr-4": { "Phrust\\Core\\": "src/" }
+    }
+}

@@ -1,0 +1,14 @@
+{
+    "name": "phrust/laravel",
+    "description": "Laravel HTTP kernel adapter for serial Phrust workers",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.3",
+        "laravel/framework": "^13.0",
+        "phrust/core": "^1.1"
+    },
+    "autoload": {
+        "psr-4": { "Phrust\\Laravel\\": "src/" }
+    }
+}
