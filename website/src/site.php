@@ -253,7 +253,7 @@ function respond(): void
                 $alternate = $path.'.md';
                 $view = match ($path) {
                     '/activity' => 'activity',
-                    '/compare', '/about', '/benchmarks/soak', '/benchmarks/emcube', '/benchmarks/modes' => 'feature',
+                    '/docs/1.1.0', '/compare', '/about', '/benchmarks/soak', '/benchmarks/emcube', '/benchmarks/modes' => 'feature',
                     default => 'guide',
                 };
             } else {

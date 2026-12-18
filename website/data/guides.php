@@ -179,6 +179,7 @@ SH],
         ],
         'links' => ['/docs/amphp'=>'AMPHP example and cleanup rules','/docs/configuration'=>'Configure your pool','/docs/storage'=>'Share cache and sessions','/compare#test'=>'Test session isolation',REPO.'/blob/HEAD/docs/worker-mode.md'=>'Worker internals'],
     ],
+    '/docs/1.1.0' => require ROOT.'/data/preview.php',
     '/docs/amphp' => require ROOT.'/data/amphp.php',
     '/docs/configuration' => require ROOT.'/data/configuration.php',
     '/docs/storage' => [

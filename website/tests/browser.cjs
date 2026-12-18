@@ -169,10 +169,21 @@ const { chromium } = require('playwright'),
         assert(new URL(page.url()).searchParams.get('range') === 'shared');
         await page.goBack();
         assert.equal(await page.locator('.repo-summary').count(), 2);
-        for (const path of ['/about', '/', '/compare', '/activity', '/docs/amphp', '/benchmarks/modes', '/docs/configuration', '/benchmarks?metric=cycles_per_request', '/benchmarks/soak', '/benchmarks/emcube']) {
+        await page.setViewportSize({ width: 390, height: 900 });
+        await click('.mobile-menu');
+        await click('#navigation a[href="/docs/1.1.0"]');
+        assert.deepEqual(await page.locator('#navigation [aria-current]').allTextContents(), ['1.1.0 Preview']);
+        assert.match(await text('.route-result:visible'), /Checkout pool · 4 slots/);
+        await page.locator('#route-0').press('ArrowDown');
+        assert.match(await text('.route-result:visible'), /Catalog pool · 20 slots/);
+        assert.deepEqual(await page.locator('.route-result:visible strong').allTextContents(), ['PHP A', 'PHP A']);
+        await click('label[for="route-2"]');
+        assert.match(await text('.route-result:visible'), /Default pool · 8 slots/);
+        assert.deepEqual(await page.locator('.route-result:visible strong').allTextContents(), ['PHP A', 'PHP B']);
+        for (const path of ['/about', '/', '/compare', '/activity', '/docs/1.1.0', '/docs/amphp', '/benchmarks/modes', '/docs/configuration', '/benchmarks?metric=cycles_per_request', '/benchmarks/soak', '/benchmarks/emcube']) {
             await page.goto(base + path);
             await page.evaluate(() => document.fonts.ready);
-            for (const width of [320, 390, 741, 901, 980, 1111, 1400]) {
+            for (const width of [320, 390, 741, 821, 901, 980, 1111, 1400]) {
                 await page.setViewportSize({ width, height: 900 });
                 assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), [path, width].join(' '));
             }
@@ -208,6 +219,11 @@ const { chromium } = require('playwright'),
         await nojs.click('.mode-switch a[href*="route=lookup"]');
         assert.equal(await nojs.locator('[data-mode]').count(), 6);
         assert.match(await nojs.locator('.mode-title').innerText(), /AMPHP experimental/);
+        await nojs.click('#navigation a[href="/docs/1.1.0"]');
+        await nojs.click('label[for="route-3"]');
+        assert.match(await nojs.locator('.route-result:visible').innerText(), /wildcard/);
+        await nojs.click('.preview-jumps a[href="#plans"]');
+        assert.equal(new URL(nojs.url()).hash, '#plans');
         await nojs.click('#navigation a[href="/docs"]');
         await nojs.click('.guide-index a[href="/docs/amphp"]');
         await nojs.uncheck('#amp-overlap');

@@ -19,6 +19,7 @@ from agents import check_agents
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8197').rstrip('/')
 ORIGIN = 'https://phrust.dev'
+PREVIEW = '/docs/1.1.0'
 GTM = 'https://www.googletagmanager.com/gtm.js?id=GTM-PMV7S4MV'
 USER_AGENT = 'Phrust-Site-Checks (+https://github.com/jakwinkler/phrust)'
 
@@ -64,6 +65,25 @@ class Page(HTMLParser):
             self.assets.add(info['href'])
 
 
+def check_preview(pages, markdown):
+    for path in ('/', '/docs', PREVIEW):
+        header = pages[path].body.partition('</header>')[0]
+        link = re.search(fr'<a\b[^>]*\bhref="{re.escape(PREVIEW)}"[^>]*>(.*?)</a>', header, re.S)
+        assert link and ' '.join(re.sub(r'<[^>]+>', ' ', link[1]).split()) == '1.1.0 Preview', path
+    page = pages[PREVIEW]
+    assert PREVIEW + '.md' in page.links
+    article = page.body.partition('<article')[2].partition('</article>')[0]
+    for term in ('1.1.0-dev', 'single-use', '[[pool.route]]', '/checkout', '35.6 MiB'):
+        assert term in article and term in markdown, term
+    examples = [tomllib.loads(code) for code in re.findall(r'```toml\n(.*?)\n```', markdown, re.S)]
+    pool = examples[0]['pool']
+    assert (pool['mode'], pool['children']) == ('single-use', 8)
+    catalog, checkout = pool['route']
+    assert (catalog['mode'], catalog['children'], catalog['methods']) == ('worker', 20, ['GET', 'HEAD'])
+    assert (checkout['mode'], checkout['children']) == ('single-use', 4)
+    assert {next(iter(match)) for match in checkout['matches']} == {'prefix', 'glob', 'regex', 'exact'}
+
+
 def check_pages():
     sitemap = ElementTree.fromstring(get('/sitemap.xml', 'application/xml'))
     locations = [item.text for item in sitemap.findall('.//{*}loc')]
@@ -79,7 +99,7 @@ def check_pages():
         assert head.count(GTM) == 1 and head.count("gtag('js', new Date());") == 1, path
         if urlsplit(BASE).hostname == '127.0.0.1':
             assert GTM not in pages[path].body, path
-    assert {'/', '/docs', '/benchmarks', '/testing', '/agents', '/about', '/compare'} <= pages.keys()
+    assert {'/', '/docs', PREVIEW, '/benchmarks', '/testing', '/agents', '/about', '/compare'} <= pages.keys()
     assert {'/about', '/compare'} <= set(pages['/'].links)
     assert 'https://github.com/jakwinkler/phrust' in pages['/'].links
     assert {'#resources', '/docs/configuration'} <= set(pages['/'].links)
@@ -94,7 +114,7 @@ def check_pages():
     assert any(link.startswith(docs + 'benchmark-history.md#') for link in pages['/about'].links)
     assert '/assets/jakub-winkler.jpg' in pages['/about'].assets
     assert 'https://github.com/jakwinkler' in pages['/about'].links
-    for query, route in [('Jakub', '/about'), ('session%20isolation', '/compare')]:
+    for query, route in [('Jakub', '/about'), ('session%20isolation', '/compare'), ('single-use', PREVIEW)]:
         hits = json.loads(get('/search.json?q=' + query, 'application/json'))
         assert any(hit['url'] == route for hit in hits)
     index, full = get('/llms.txt', 'text/plain'), get('/llms-full.txt', 'text/plain')
@@ -112,6 +132,8 @@ def check_pages():
         assert content.startswith(b'---\nagent:\n') and b'/.well-known/search?q={query}' in content, md
         body = content.split(b'\n---\n\n', 1)[1]
         assert body.startswith(b'# ') and (url == '/' or body in full), md
+        if url == PREVIEW:
+            check_preview(pages, body.decode())
     assets = set()
     for path, page in pages.items():
         assets.update(page.assets)
@@ -140,6 +162,7 @@ def check_pages():
     assert examples[0]['php']['directives']['memory_limit'] == '256M'
     assert any('store' in example for example in examples)
     version = re.search(r"version='([^']+)'", get('/install.sh', None).decode()).group(1)
+    assert f'Stable installer · {version}' in pages[PREVIEW].body
     assert f'Installer {version}' in pages['/'].body
     assert f'installer ships {version}' in pages['/docs'].body
     assert f'<span>{version}</span>' in pages['/'].body

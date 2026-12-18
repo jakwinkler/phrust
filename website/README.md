@@ -91,6 +91,13 @@ extension versions in a clean Linux environment with no PHP installed.
   Add the URL to `GUIDE_GROUPS` in `src/guides.php`.
   The same source generates the HTML, Markdown, full context, search index
   and sitemap.
+- The **1.1.0 Preview** header link opens `/docs/1.1.0`.
+  `data/preview.php` supplies both the request picker and its Markdown table
+  at `/docs/1.1.0.md`. The picker works without JavaScript and sends no
+  requests. Keep its illustrative 20/4/8 split in sync with the
+  [mixed pool example](../docs/1.1.0.md#mixed-configuration). The
+  [checkout RAM test](../docs/1.1.0-benchmarks.md#how-much-ram-did-1024-checkout-processes-use)
+  uses a separate 32/32 split. The public installer keeps its stable version.
 - `data/amphp.php` supplies the experimental RC2 guide. Its PHP and TOML
   samples match `experiments/rc2/async/quote.php` and `quote.toml`. Run
   `php website/export-amphp.php > docs/amphp.md` at the repository root

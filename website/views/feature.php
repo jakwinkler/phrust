@@ -1,5 +1,6 @@
 <?php
 [$pageClass, $category] = match ($path) {
+    '/docs/1.1.0' => ['preview-page', 'Development preview'],
     '/about' => ['about-page', 'About me'],
     '/benchmarks/modes' => ['modes-page', 'RC2 preview · 16 Dec 2026'],
     '/benchmarks/soak' => ['soak-page', 'RC1 stability · 14 Dec 2026'],
@@ -19,7 +20,11 @@
       <a class="md-link" href="<?= h($alternate) ?>"><?= icon('code',16) ?> Markdown</a>
     </div>
   </div>
-  <?php if ($path === '/about'): ?>
+  <?php if ($path === '/docs/1.1.0'): ?>
+    <h1><?= h($guide['title']) ?></h1>
+    <p class="lead"><?= h($guide['lead']) ?></p>
+    <?php require ROOT.'/views/preview.php' ?>
+  <?php elseif ($path === '/about'): ?>
     <header class="author">
       <div>
         <h1>Jakub Winkler</h1>

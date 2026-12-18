@@ -15,7 +15,7 @@ const GUIDE_GROUPS = [
     'Get started' => ['/docs','/docs/modes','/docs/frameworks'],
     'Run an app' => ['/docs/workers','/docs/amphp','/docs/configuration','/docs/storage','/docs/deployment'],
     'Verify' => ['/testing','/benchmarks','/benchmarks/modes','/benchmarks/emcube','/benchmarks/soak','/agents'],
-    'Project' => ['/compare','/activity','/about'],
+    'Project' => ['/docs/1.1.0','/compare','/activity','/about'],
 ];
 
 function guides(): array
@@ -42,7 +42,16 @@ function markdown(array $page): string
         }
         $text .= '[Examples and test (ZIP)]('.ORIGIN.$page['example'].")\n\n";
     }
-    foreach ($page['sections'] as $blocks) {
+    $sections = $page['sections'];
+    if (isset($page['routing'])) {
+        $rows = [['Request', 'Pool', 'Mode', 'Why']];
+        foreach ($page['routing'] as [$method, $url, $pool, $why]) {
+            [$slots, $mode] = $page['pools'][$pool];
+            $rows[] = ["`$method $url`", "$pool ($slots slots)", "`$mode`", $why];
+        }
+        array_unshift($sections, ['Which pool handles the request?', ['Table', $rows]]);
+    }
+    foreach ($sections as $blocks) {
         $text .= '## '.array_shift($blocks)."\n\n";
         foreach ($blocks as $block) {
             if (is_string($block)) {
