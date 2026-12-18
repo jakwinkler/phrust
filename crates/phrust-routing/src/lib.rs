@@ -8,7 +8,9 @@
 #![warn(missing_docs)]
 
 mod resolve;
+mod routes;
 mod statics;
 
-pub use resolve::{Fallback, Origin, Resolution, Routing, resolve};
+pub use resolve::{Fallback, Origin, Resolution, Routing, resolve, route_path};
+pub use routes::{Policy, RouteSpec, RouteTable, Selector};
 pub use statics::content_type;

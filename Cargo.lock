@@ -570,12 +570,13 @@ checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
 name = "phrust"
-version = "1.0.1"
+version = "1.1.0-dev"
 dependencies = [
  "clap",
  "phrust-fiber-lab",
  "phrust-master",
  "phrust-php",
+ "phrust-routing",
  "phrust-store",
  "phrust-zygote",
  "serde",
@@ -598,7 +599,7 @@ dependencies = [
 
 [[package]]
 name = "phrust-master"
-version = "1.0.1"
+version = "1.1.0-dev"
 dependencies = [
  "bytes",
  "http-body-util",
@@ -614,7 +615,7 @@ dependencies = [
 
 [[package]]
 name = "phrust-php"
-version = "1.0.1"
+version = "1.1.0-dev"
 dependencies = [
  "phrust-sys",
  "thiserror",
@@ -622,7 +623,7 @@ dependencies = [
 
 [[package]]
 name = "phrust-proto"
-version = "1.0.1"
+version = "1.1.0-dev"
 dependencies = [
  "postcard",
  "proptest",
@@ -632,11 +633,15 @@ dependencies = [
 
 [[package]]
 name = "phrust-routing"
-version = "1.0.1"
+version = "1.1.0-dev"
+dependencies = [
+ "regex-automata",
+ "regex-syntax",
+]
 
 [[package]]
 name = "phrust-store"
-version = "1.0.1"
+version = "1.1.0-dev"
 dependencies = [
  "lmdb",
  "serde",
@@ -646,7 +651,7 @@ dependencies = [
 
 [[package]]
 name = "phrust-sys"
-version = "1.0.1"
+version = "1.1.0-dev"
 dependencies = [
  "cc",
  "phrust-store",
@@ -655,7 +660,7 @@ dependencies = [
 
 [[package]]
 name = "phrust-zygote"
-version = "1.0.1"
+version = "1.1.0-dev"
 dependencies = [
  "libc",
  "phrust-php",

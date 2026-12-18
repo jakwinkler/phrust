@@ -12,7 +12,7 @@ mod in_process;
 mod init;
 mod supervisor;
 
-use config::{Config, RequestFormat};
+use config::{Config, Mode, RequestFormat};
 use phrust_zygote::Isolation;
 use supervisor::Supervisor;
 
@@ -103,14 +103,15 @@ enum Command {
         #[arg(long)]
         preboot: Option<bool>,
         /// Children in a second, request-cycle pool that runs routing fallback
-        /// scripts. 0 disables it. Worker mode only.
+        /// scripts. 0 disables it. For worker mode and mixed routing.
         #[arg(long)]
         fallback_children: Option<usize>,
         /// Isolation model: "worker" (the application boots once and loops),
-        /// "request-cycle" (php-fpm's model, the default), or
+        /// "request-cycle" (php-fpm's model, the default),
+        /// "single-use" (one request per child with a docroot), or
         /// "fork-per-request" (a child forked from a warm zygote).
-        #[arg(long)]
-        mode: Option<String>,
+        #[arg(long, value_enum)]
+        mode: Option<Mode>,
     },
     /// Runs only the zygote. Started by `serve`; not intended for direct use.
     #[command(hide = true)]
@@ -378,13 +379,11 @@ fn main() {
                 settings.pool.fallback_children = n;
             }
             if let Some(mode) = mode {
-                settings.pool.mode = match mode.parse::<Isolation>() {
-                    Ok(isolation) => isolation,
-                    Err(error) => {
-                        eprintln!("{error}");
-                        std::process::exit(2);
-                    }
-                };
+                if settings.pool.mode == Mode::SingleUse && mode != Mode::SingleUse {
+                    eprintln!("--mode cannot override a single-use default");
+                    std::process::exit(2);
+                }
+                settings.pool.mode = mode;
             }
 
             if settings.php.docroot.is_none() && settings.php.handler.is_none() {
@@ -392,17 +391,19 @@ fn main() {
                 std::process::exit(2);
             }
 
-            if let Err(error) = settings.validate() {
+            let routes = settings.validate().unwrap_or_else(|error| {
                 eprintln!("{error}");
                 std::process::exit(2);
-            }
-            serve(settings)
+            });
+            serve(settings, routes)
         }
     }
 }
 
-fn configure_php(args: &mut Vec<std::ffi::OsString>, settings: &Config) {
-    if let Some(limit) = settings.pool.recycle_memory_mib {
+fn configure_php(args: &mut Vec<std::ffi::OsString>, settings: &Config, mode: Mode) {
+    if mode == Mode::Worker
+        && let Some(limit) = settings.pool.recycle_memory_mib
+    {
         args.push("--recycle-memory-mib".into());
         args.push(limit.to_string().into());
     }
@@ -420,7 +421,21 @@ fn configure_php(args: &mut Vec<std::ffi::OsString>, settings: &Config) {
     }
 }
 
-fn serve(settings: Config) {
+/// Resolved launch parameters for a default, routed or generated-asset pool.
+struct ProcessPool<'a> {
+    socket: PathBuf,
+    children: usize,
+    mode: Mode,
+    limit: u32,
+    index: &'a str,
+    handler: PathBuf,
+    worker: Option<&'a PathBuf>,
+    format: RequestFormat,
+    env: Vec<(String, String)>,
+}
+
+fn serve(settings: Config, route_table: Option<phrust_routing::RouteTable>) {
+    let mixed = route_table.is_some();
     phrust_php::set_native_requests(settings.pool.request_format == RequestFormat::Native);
     phrust_php::set_worker_recycle_limit(settings.pool.recycle_memory_mib);
     if let Some(store) = &settings.store {
@@ -439,7 +454,6 @@ fn serve(settings: Config) {
         }
     }
     let listen = settings.server.listen;
-    let boot = settings.php.boot.clone();
     // Fallback scripts are joined directly onto the document root. Give the
     // master and every worker the same absolute base for script metadata and
     // .user.ini, even when the configuration uses a relative root.
@@ -452,7 +466,7 @@ fn serve(settings: Config) {
     let index = settings.php.index.clone();
     let children = settings.pool.children;
     let requests_per_child = settings.pool.requests_per_child();
-    let isolation = settings.pool.mode;
+    let isolation = settings.pool.mode.isolation();
     // Only worker mode can hand the socket to the children: any other model
     // needs the master to decide which script runs, and PHP is not looping.
     let direct = settings.pool.direct && isolation == Isolation::Worker;
@@ -513,7 +527,7 @@ fn serve(settings: Config) {
     // A small relay keeps HTTP and IPC tasks on the same core more often.
     // Scale with PHP concurrency and the CPUs available to run it. Respect
     // an explicit thread count, e.g. for sites serving many static files.
-    if isolation == Isolation::Worker
+    if (mixed || isolation == Isolation::Worker)
         && !direct
         && std::env::var_os("TOKIO_WORKER_THREADS").is_none()
     {
@@ -563,65 +577,6 @@ fn serve(settings: Config) {
         }
         return;
     }
-    let socket = std::env::temp_dir().join(format!("phrust-{}.sock", std::process::id()));
-    let handler_for_fallback = handler.clone();
-    let index_name = index.clone();
-
-    let mut args: Vec<std::ffi::OsString> = vec![
-        "zygote".into(),
-        "--socket".into(),
-        socket.clone().into(),
-        "--handler".into(),
-        handler.into(),
-        "--children".into(),
-        children.to_string().into(),
-        "--requests-per-child".into(),
-        requests_per_child.to_string().into(),
-    ];
-    configure_php(&mut args, &settings);
-    if settings.pool.request_format == RequestFormat::Native {
-        args.push("--native-requests".into());
-    }
-    if let Some(docroot) = &docroot {
-        args.push("--docroot".into());
-        args.push(docroot.clone().into());
-    }
-    if let Some(boot) = boot {
-        args.push("--boot".into());
-        args.push(boot.into());
-    }
-
-    args.push("--isolation".into());
-    args.push(isolation.name().into());
-    args.push("--index".into());
-    args.push(index.clone().into());
-    args.push("--discover".into());
-    args.push(settings.routing.discover.to_string().into());
-    args.push("--static-files".into());
-    args.push(settings.routing.static_files.to_string().into());
-    for entry in &settings.routing.fallbacks {
-        args.push("--fallback".into());
-        args.push(entry.to_arg().into());
-    }
-    // A child resolving its own requests, in direct mode, applies exactly the
-    // same rule as the master. The boundary must not depend on who answered.
-    for prefix in &settings.routing.no_execute {
-        args.push("--no-execute".into());
-        args.push(prefix.clone().into());
-    }
-    if direct {
-        args.push("--direct-listen".into());
-        args.push(listen.to_string().into());
-    }
-    if preboot {
-        args.push("--preboot".into());
-        args.push("true".into());
-    }
-    if let Some(worker) = &settings.php.worker {
-        args.push("--worker".into());
-        args.push(worker.clone().into());
-    }
-
     if isolation == Isolation::ForkPerRequest && requests_per_child != 1 {
         tracing::warn!(
             requests_per_child,
@@ -635,79 +590,95 @@ fn serve(settings: Config) {
         );
     }
 
-    // A second pool, request-cycle, for routing fallback scripts. Generating an
-    // asset is developer-mode work that must not run inside a resident worker,
-    // and isolation is a property of a pool — so it needs its own pool rather
-    // than its own server. Two zygotes under one master keeps this one binary,
-    // which is the whole argument for phrust on Magento.
-    let fallback = (settings.pool.fallback_children > 0
-        && isolation == Isolation::Worker
-        // In direct mode the master never dispatches, so the pool would hold
-        // children and receive no request, ever. The disarm warning above
-        // already said so.
-        && !direct)
-        .then(|| {
-            let socket =
-                std::env::temp_dir().join(format!("phrust-fallback-{}.sock", std::process::id()));
-            let children = settings.pool.fallback_children;
-            let mut args: Vec<std::ffi::OsString> = vec![
-                "zygote".into(),
-                "--socket".into(),
-                socket.clone().into(),
-                "--handler".into(),
-                handler_for_fallback.clone().into(),
-                "--children".into(),
-                children.to_string().into(),
-                "--requests-per-child".into(),
-                // A generated asset is exactly the case a fresh process is for.
-                "1".into(),
-                "--isolation".into(),
-                Isolation::RequestCycle.name().into(),
-                "--index".into(),
-                index.clone().into(),
-                "--discover".into(),
-                settings.routing.discover.to_string().into(),
-                "--static-files".into(),
-                settings.routing.static_files.to_string().into(),
-            ];
-            configure_php(&mut args, &settings);
-            if let Some(docroot) = &docroot {
-                args.push("--docroot".into());
-                args.push(docroot.clone().into());
-            }
-            for entry in &settings.routing.fallbacks {
-                args.push("--fallback".into());
-                args.push(entry.to_arg().into());
-            }
-            for prefix in &settings.routing.no_execute {
-                args.push("--no-execute".into());
-                args.push(prefix.clone().into());
-            }
-            (socket, children, args)
-        });
-
-    if settings.pool.fallback_children > 0 && isolation != Isolation::Worker {
+    let supports_routes = mixed || isolation == Isolation::Worker;
+    if settings.pool.fallback_children > 0 && !supports_routes {
         tracing::warn!(
             mode = isolation.name(),
-            "pool.fallback_children only applies to worker mode; the whole pool \
-             already tears down between requests"
+            "pool.fallback_children only applies to worker mode; the whole pool already tears down between requests"
+        );
+    }
+    if !settings.pool.route.is_empty() && !supports_routes {
+        tracing::warn!(
+            mode = isolation.name(),
+            "pool.route only applies to worker mode; ignoring"
         );
     }
 
     let _guard = runtime.enter();
-    let start_pool = |socket: PathBuf, children: usize, mut args: Vec<std::ffi::OsString>, env| {
+    let socket_path = |suffix: &str| {
+        std::env::temp_dir().join(format!("phrust{suffix}-{}.sock", std::process::id()))
+    };
+    let start_pool = |spec: ProcessPool<'_>| {
+        let ProcessPool {
+            socket,
+            children,
+            mode,
+            limit,
+            index,
+            handler,
+            worker,
+            format,
+            env,
+        } = spec;
         let timeout = settings.server.request_timeout;
-        let pool = phrust_master::Pool::supervised(socket.clone(), children, timeout)
-            .unwrap_or_else(|error| {
-                eprintln!("cannot bind readiness socket: {error}");
-                std::process::exit(1)
-            });
-        args.extend([
+        let pool = phrust_master::Pool::supervised_with_policy(
+            socket.clone(),
+            children,
+            timeout,
+            if mixed { mode.policy() } else { None },
+        )
+        .unwrap_or_else(|error| {
+            eprintln!("cannot bind readiness socket: {error}");
+            std::process::exit(1)
+        });
+        let mut args: Vec<std::ffi::OsString> = vec![
+            "zygote".into(),
+            "--socket".into(),
+            socket.clone().into(),
             "--ready-socket".into(),
             socket.with_extension("live").into(),
+            "--handler".into(),
+            handler.into(),
+            "--children".into(),
+            children.to_string().into(),
+            "--requests-per-child".into(),
+            limit.to_string().into(),
             "--request-timeout".into(),
             timeout.to_string().into(),
-        ]);
+            "--isolation".into(),
+            mode.isolation().name().into(),
+            "--index".into(),
+            index.into(),
+            "--discover".into(),
+            settings.routing.discover.to_string().into(),
+            "--static-files".into(),
+            settings.routing.static_files.to_string().into(),
+        ];
+        configure_php(&mut args, &settings, mode);
+        if format == RequestFormat::Native {
+            args.push("--native-requests".into());
+        }
+        if let Some(root) = &docroot {
+            args.extend(["--docroot".into(), root.into()]);
+        }
+        if let Some(worker) = worker {
+            args.extend(["--worker".into(), worker.into()]);
+        }
+        if let Some(boot) = &settings.php.boot {
+            args.extend(["--boot".into(), boot.into()]);
+        }
+        if preboot && mode == Mode::Worker {
+            args.extend(["--preboot".into(), "true".into()]);
+        }
+        if direct {
+            args.extend(["--direct-listen".into(), listen.to_string().into()]);
+        }
+        for entry in &settings.routing.fallbacks {
+            args.extend(["--fallback".into(), entry.to_arg().into()]);
+        }
+        for prefix in &settings.routing.no_execute {
+            args.extend(["--no-execute".into(), prefix.into()]);
+        }
         let supervisor = Arc::new(Supervisor::with_env(
             std::env::current_exe().expect("current executable"),
             args,
@@ -724,85 +695,75 @@ fn serve(settings: Config) {
         std::thread::spawn(move || watcher.supervise(&monitored));
         (supervisor, pool)
     };
-    let (supervisor, pool) = start_pool(socket, children, args, Vec::new());
+    let (supervisor, pool) = start_pool(ProcessPool {
+        socket: socket_path(""),
+        children,
+        mode: settings.pool.mode,
+        limit: requests_per_child,
+        index: &index,
+        handler: handler.clone(),
+        worker: settings.php.worker.as_ref(),
+        format: settings.pool.request_format,
+        env: Vec::new(),
+    });
 
-    // One worker pool per route prefix. Same machinery as the fallback pool,
-    // pointed at a worker rather than at request-cycle children, and carrying an
-    // environment — because an application that binds an area for the life of a
-    // process has to be told which area before it boots.
-    // Route pools exist for the master to dispatch to, so they only start when
-    // the master is in the request path: worker mode, and not direct. The
-    // warnings above and below say so; before this gate the pools were spawned
-    // anyway and sat holding children that could never receive a request.
-    let routes_apply = isolation == Isolation::Worker && !direct;
-    let route_pools: Vec<(String, Arc<Supervisor>, Arc<phrust_master::Pool>)> = settings
+    // Multiple selectors for a route always share one supervisor, one set of
+    // permits and one metrics label. Legacy prefixes inherit the default limit.
+    let route_pools: Vec<_> = settings
         .pool
         .route
         .iter()
-        .filter(|_| routes_apply)
+        .filter(|_| supports_routes && !direct)
         .enumerate()
-        .map(|(index, route)| {
-            let socket = std::env::temp_dir()
-                .join(format!("phrust-route{index}-{}.sock", std::process::id()));
-            let worker: std::ffi::OsString = route.worker.clone().into();
-            let mut args: Vec<std::ffi::OsString> = vec![
-                "zygote".into(),
-                "--socket".into(),
-                socket.clone().into(),
-                "--handler".into(),
-                worker.clone(),
-                "--worker".into(),
-                worker,
-                "--children".into(),
-                route.children.to_string().into(),
-                "--requests-per-child".into(),
-                requests_per_child.to_string().into(),
-                "--isolation".into(),
-                Isolation::Worker.name().into(),
-                "--index".into(),
-                index_name.clone().into(),
-                "--discover".into(),
-                settings.routing.discover.to_string().into(),
-                "--static-files".into(),
-                settings.routing.static_files.to_string().into(),
-            ];
-            for prefix in &settings.routing.no_execute {
-                args.push("--no-execute".into());
-                args.push(prefix.clone().into());
-            }
-            configure_php(&mut args, &settings);
-            if route.request_format.unwrap_or(settings.pool.request_format) == RequestFormat::Native
-            {
-                args.push("--native-requests".into());
-            }
-            if let Some(docroot) = &docroot {
-                args.push("--docroot".into());
-                args.push(docroot.clone().into());
-            }
-            if preboot {
-                args.push("--preboot".into());
-                args.push("true".into());
-            }
-            let env: Vec<(String, String)> = route
-                .env
-                .iter()
-                .map(|(name, value)| (name.clone(), value.clone()))
-                .collect();
-
-            let (supervisor, pool) = start_pool(socket, route.children, args, env);
-            (route.prefix.clone(), supervisor, pool)
+        .map(|(i, route)| {
+            let mode = route.mode.unwrap_or(Mode::Worker);
+            let controller = route.index.as_deref().unwrap_or(&index);
+            let limit = if mixed {
+                route
+                    .requests_per_child
+                    .unwrap_or_else(|| mode.default_requests_per_child())
+            } else {
+                requests_per_child
+            };
+            let format = if mode == Mode::Worker {
+                route.request_format.unwrap_or(settings.pool.request_format)
+            } else {
+                RequestFormat::Cgi
+            };
+            let (supervisor, pool) = start_pool(ProcessPool {
+                socket: socket_path(&format!("-route{i}")),
+                children: route.children,
+                mode,
+                limit,
+                index: controller,
+                handler: route.worker.clone().unwrap_or_else(|| {
+                    docroot
+                        .as_ref()
+                        .expect("validated document root")
+                        .join(controller)
+                }),
+                worker: route.worker.as_ref(),
+                format,
+                env: route.env.clone().into_iter().collect(),
+            });
+            (route.label().to_owned(), supervisor, pool)
         })
         .collect();
 
-    if !settings.pool.route.is_empty() && isolation != Isolation::Worker {
-        tracing::warn!(
-            mode = isolation.name(),
-            "pool.route only applies to worker mode; ignoring"
-        );
-    }
-
     let fallback_pool =
-        fallback.map(|(socket, children, args)| start_pool(socket, children, args, Vec::new()));
+        (settings.pool.fallback_children > 0 && supports_routes && !direct).then(|| {
+            start_pool(ProcessPool {
+                socket: socket_path("-fallback"),
+                children: settings.pool.fallback_children,
+                mode: Mode::SingleUse,
+                limit: 1,
+                index: &index,
+                handler,
+                worker: None,
+                format: RequestFormat::Cgi,
+                env: Vec::new(),
+            })
+        });
 
     if direct {
         // Nothing to relay here: the children hold the listening socket. The
@@ -880,14 +841,32 @@ fn serve(settings: Config) {
         });
     }
 
+    let routes = if let Some(table) = route_table {
+        let targets = settings
+            .pool
+            .route
+            .iter()
+            .zip(&route_pools)
+            .map(|(route, (_, _, pool))| {
+                (
+                    route.index.clone().unwrap_or_else(|| index.clone()),
+                    Arc::clone(pool),
+                )
+            })
+            .collect();
+        phrust_master::RoutePools::mixed(table, targets)
+    } else {
+        route_pools
+            .iter()
+            .map(|(prefix, _, pool)| (prefix.clone(), Arc::clone(pool)))
+            .collect::<Vec<_>>()
+            .into()
+    };
     let result = runtime.block_on(phrust_master::serve(
         listen,
         pool,
         fallback_pool.as_ref().map(|(_, pool)| Arc::clone(pool)),
-        route_pools
-            .iter()
-            .map(|(prefix, _, pool)| (prefix.clone(), Arc::clone(pool)))
-            .collect(),
+        routes,
         site,
         std::time::Duration::from_secs(settings.server.shutdown_grace),
     ));

@@ -45,15 +45,43 @@ pub enum MasterError {
     Io(#[from] std::io::Error),
 }
 
+/// A shared, immutable routing plan. Legacy mounts keep raw prefix matching.
+/// Mixed plans select a public controller before resolving files on disk.
+pub struct RoutePools {
+    table: Option<phrust_routing::RouteTable>,
+    targets: Vec<(String, Arc<Pool>)>,
+}
+
+impl RoutePools {
+    /// Provide the public index and pool in the same order as the compiled routes.
+    pub fn mixed(table: phrust_routing::RouteTable, targets: Vec<(String, Arc<Pool>)>) -> Self {
+        Self {
+            table: Some(table),
+            targets,
+        }
+    }
+}
+
+impl From<Vec<(String, Arc<Pool>)>> for RoutePools {
+    fn from(prefixes: Vec<(String, Arc<Pool>)>) -> Self {
+        Self {
+            table: None,
+            targets: prefixes,
+        }
+    }
+}
+
 /// Serves HTTP/1 until the process is stopped.
 pub async fn serve(
     listen: SocketAddr,
     pool: Arc<Pool>,
     fallback_pool: Option<Arc<Pool>>,
-    route_pools: Vec<(String, Arc<Pool>)>,
+    route_pools: impl Into<RoutePools>,
     site: Site,
     shutdown_grace: std::time::Duration,
 ) -> Result<(), MasterError> {
+    let route_pools = Arc::new(route_pools.into());
+    let site = Arc::new(site);
     let listener = TcpListener::bind(listen).await?;
     tracing::info!(%listen, "phrust listening");
 
@@ -63,7 +91,7 @@ pub async fn serve(
     // Everything that can be busy, so the drain below knows when it is done.
     let all_pools: Vec<Arc<Pool>> = std::iter::once(Arc::clone(&pool))
         .chain(fallback_pool.iter().cloned())
-        .chain(route_pools.iter().map(|(_, p)| Arc::clone(p)))
+        .chain(route_pools.targets.iter().map(|(_, p)| Arc::clone(p)))
         .collect();
 
     let mut connections = tokio::task::JoinSet::new();
@@ -263,13 +291,33 @@ async fn handle(
     request: Request<Incoming>,
     pool: Arc<Pool>,
     fallback_pool: Option<Arc<Pool>>,
-    route_pools: Vec<(String, Arc<Pool>)>,
-    site: Site,
+    route_pools: Arc<RoutePools>,
+    site: Arc<Site>,
     remote_addr: String,
     budget: Arc<Semaphore>,
 ) -> Result<Response<ResponseBody>, Infallible> {
     let method = request.method().as_str().to_owned();
     let uri = request.uri().path().to_owned();
+
+    // Select on every request, including requests sharing a TCP connection.
+    // Keep PHP's original URI separate from the path used for resolution.
+    let mut index = &site.index;
+    let mut chosen = &pool;
+    let path = if let Some(table) = &route_pools.table {
+        let Some(path) = phrust_routing::route_path(&uri) else {
+            return Ok(not_found());
+        };
+        if let Some(id) = table.select(&path, &method) {
+            let Some((controller, target)) = route_pools.targets.get(id) else {
+                return Ok(error_response(StatusCode::INTERNAL_SERVER_ERROR));
+            };
+            index = controller;
+            chosen = target;
+        }
+        path
+    } else {
+        std::borrow::Cow::Borrowed(uri.as_str())
+    };
 
     // Decide what this path means before reading a body: a static file or a
     // refusal never needs one.
@@ -281,7 +329,7 @@ async fn handle(
             None,
             phrust_routing::Origin::Docroot,
         ),
-        Some(docroot) => match resolve(docroot, &uri, &site.index, &site.routing) {
+        Some(docroot) => match resolve(docroot, &path, index, &site.routing) {
             Resolution::NotFound => return Ok(not_found()),
             Resolution::Static { path } => {
                 return Ok(match open_static(&path).await {
@@ -317,6 +365,28 @@ async fn handle(
             ),
         },
     };
+    // Generated assets always use the dedicated pool when configured.
+    // Discovery may resolve a real script beneath a warm prefix. It must
+    // never run in a resident application or a reusable child in mixed mode.
+    if origin == phrust_routing::Origin::Fallback
+        && let Some(fallback) = &fallback_pool
+    {
+        chosen = fallback;
+    } else if route_pools.table.is_some() {
+        if chosen.policy != Some(phrust_routing::Policy::SingleUse)
+            && script_name.strip_prefix('/') != Some(index.as_str())
+        {
+            return Ok(not_found());
+        }
+    } else if let Some((_, target)) = route_pools
+        .targets
+        .iter()
+        .filter(|(prefix, _)| route_matches(&uri, prefix))
+        .max_by_key(|(prefix, _)| prefix.len())
+    {
+        chosen = target;
+    }
+
     // A fallback script is told which path it was asked for, and Apache's
     // rewrite replaces the query rather than appending to it.
     let query =
@@ -377,23 +447,6 @@ async fn handle(
         script_filename,
         script_name,
         path_info,
-    };
-
-    // Three-way, in this order.
-    //
-    // A generated asset goes to the fallback pool whatever its path, because
-    // that decision is about which *script* runs, not which area owns the URL.
-    // Otherwise the longest matching route prefix wins — longest, so a more
-    // specific prefix can sit inside a broader one. Everything else is the
-    // default worker.
-    let chosen = match (origin, &fallback_pool) {
-        (phrust_routing::Origin::Fallback, Some(fallback)) => fallback,
-        _ => route_pools
-            .iter()
-            .filter(|(prefix, _)| route_matches(&php_request.uri, prefix))
-            .max_by_key(|(prefix, _)| prefix.len())
-            .map(|(_, routed)| routed)
-            .unwrap_or(&pool),
     };
 
     match chosen.dispatch(php_request).await {

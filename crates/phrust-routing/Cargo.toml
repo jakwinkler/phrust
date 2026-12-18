@@ -4,3 +4,5 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+regex-automata = { version = "0.4", default-features = false, features = ["std", "meta", "hybrid", "perf", "unicode"] }
+regex-syntax = "0.8"

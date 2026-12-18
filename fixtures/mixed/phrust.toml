@@ -1,0 +1,33 @@
+# Run from the repository root with phrust serve --config fixtures/mixed/phrust.toml
+[server]
+listen = "127.0.0.1:8080"
+status_listen = "127.0.0.1:9080"
+
+[php]
+docroot = "fixtures/mixed/pub"
+
+[routing]
+discover = false
+
+[pool]
+mode = "single-use"
+children = 1
+
+[[pool.route]]
+prefix = "/catalog"
+mode = "worker"
+worker = "fixtures/mixed/worker.php"
+methods = ["GET", "HEAD"]
+children = 1
+requests_per_child = 500
+
+[[pool.route]]
+name = "checkout"
+mode = "single-use"
+children = 1
+matches = [
+    { prefix = "/checkout" },
+    { glob = "/*/checkout/**" },
+    { exact = "/payments/provider/callback" },
+    { regex = '/rest/(?:[^/]+/)?V1/(?:carts/mine|guest-carts/[^/]+)/payment-information/?' },
+]

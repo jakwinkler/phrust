@@ -447,14 +447,14 @@ mod tests {
                     .replace("mode     = \"request-cycle\"", "mode     = \"worker\"");
                 let config = crate::config::Config::parse(&enabled).unwrap();
                 assert!(config.php.worker.is_some());
-                assert_eq!(config.pool.mode, phrust_zygote::Isolation::Worker);
+                assert_eq!(config.pool.mode, crate::config::Mode::Worker);
             }
             let parsed = crate::config::Config::parse(&rendered).unwrap_or_else(|error| {
                 panic!("{} config rejected: {error}\n{rendered}", app.name())
             });
             assert_eq!(
                 parsed.pool.mode,
-                phrust_zygote::Isolation::RequestCycle,
+                crate::config::Mode::RequestCycle,
                 "{} must start in the model that always works",
                 app.name()
             );

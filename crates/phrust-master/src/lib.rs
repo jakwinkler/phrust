@@ -6,7 +6,7 @@ mod http;
 mod pool;
 mod status;
 
-pub use http::{MasterError, Site, serve};
+pub use http::{MasterError, RoutePools, Site, serve};
 pub use pool::{LocalReply, LocalWorker, LocalWorkers, PhpResponse, Pool, PoolError};
 pub use status::{Status, serve as serve_status, serve_listener as serve_status_listener};
 // Resolution lives in phrust-routing because a child serving its own socket

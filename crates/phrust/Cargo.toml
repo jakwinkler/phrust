@@ -15,6 +15,7 @@ amphp = ["dep:phrust-fiber-lab"]
 phrust-fiber-lab = { path = "../../experiments/rc2", optional = true }
 phrust-store = { path = "../phrust-store" }
 phrust-php = { path = "../phrust-php" }
+phrust-routing = { path = "../phrust-routing" }
 phrust-master = { path = "../phrust-master" }
 phrust-zygote = { path = "../phrust-zygote" }
 clap = { version = "4", features = ["derive"] }

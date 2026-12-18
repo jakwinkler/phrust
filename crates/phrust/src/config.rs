@@ -9,7 +9,8 @@ use std::collections::BTreeMap;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 
-use phrust_zygote::Isolation;
+mod routes;
+pub use routes::{Mode, Route};
 use serde::Deserialize;
 
 /// A parsed `phrust.toml`.
@@ -207,33 +208,6 @@ pub enum RequestFormat {
     Native,
 }
 
-/// `[[pool.route]]`
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Route {
-    /// URL prefix this pool serves: `/rest/` or `/rest`.
-    ///
-    /// Matched on segment boundaries, so `/rest` owns `/rest` and
-    /// `/rest/V1/orders` but not `/restaurant`. With the trailing slash it
-    /// behaves as in nginx: `/rest/` owns everything under the directory and
-    /// not the bare `/rest`.
-    pub prefix: String,
-    /// Worker script this pool boots.
-    pub worker: PathBuf,
-    /// Override the default worker pool's request format.
-    pub request_format: Option<RequestFormat>,
-    /// Children in this pool.
-    #[serde(default = "default_children")]
-    pub children: usize,
-    /// Environment for this pool's zygote.
-    ///
-    /// How an application is told which area it is serving. There is nowhere
-    /// later to say it: the pool is already booted by the time a request
-    /// arrives, and the area is fixed for the process's life.
-    #[serde(default)]
-    pub env: std::collections::BTreeMap<String, String>,
-}
-
 /// `[pool]`
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -250,8 +224,8 @@ pub struct Pool {
     /// Retire a resident worker when its PHP heap reaches this many MiB.
     pub recycle_memory_mib: Option<usize>,
     /// How a request is isolated from the next one.
-    #[serde(default, deserialize_with = "deserialize_isolation")]
-    pub mode: Isolation,
+    #[serde(default)]
+    pub mode: Mode,
     /// Input for phrust_handle_request. CGI by default.
     #[serde(default)]
     pub request_format: RequestFormat,
@@ -293,11 +267,10 @@ pub struct Pool {
     /// those requests to their own request-cycle children instead, and the
     /// worker never sees them.
     ///
-    /// Worker mode only. Under the other models the whole pool already tears
-    /// down between requests, so there is nothing to protect.
+    /// Used for worker mode and mixed routing.
     #[serde(default)]
     pub fallback_children: usize,
-    /// Extra worker pools, each bound to a URL prefix.
+    /// Extra process pools bound to URL selectors.
     ///
     /// Magento binds an area for the life of a worker process, so a deployment
     /// needs one worker per area — storefront, REST, admin — and a request has
@@ -306,14 +279,6 @@ pub struct Pool {
     /// is serving.
     #[serde(default)]
     pub route: Vec<Route>,
-}
-
-fn deserialize_isolation<'de, D>(deserializer: D) -> Result<Isolation, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    let name = String::deserialize(deserializer)?;
-    name.parse().map_err(serde::de::Error::custom)
 }
 
 fn default_listen() -> SocketAddr {
@@ -470,7 +435,7 @@ impl Default for Pool {
             children: default_children(),
             requests_per_child: None,
             recycle_memory_mib: None,
-            mode: Isolation::default(),
+            mode: Mode::default(),
             request_format: RequestFormat::Cgi,
             direct: false,
             in_process: false,
@@ -529,7 +494,7 @@ impl Config {
         Ok(config)
     }
 
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<Option<phrust_routing::RouteTable>, String> {
         // Keep a valid cap when switching the driver off. The cap alone
         // never changes which request model runs.
         if !(1..=32).contains(&self.pool.amphp_concurrency.unwrap_or(1)) {
@@ -597,8 +562,12 @@ impl Config {
         if self.pool.children == 0 || self.pool.route.iter().any(|route| route.children == 0) {
             return Err("pool and route children must be positive".into());
         }
+        let mixed =
+            self.pool.mode == Mode::SingleUse || self.pool.route.iter().any(Route::is_explicit);
+        let workers = self.pool.mode == Mode::Worker
+            || self.pool.route.iter().any(|r| r.mode == Some(Mode::Worker));
         if let Some(mib) = self.pool.recycle_memory_mib
-            && (self.pool.mode != Isolation::Worker || mib == 0 || mib > isize::MAX as usize >> 20)
+            && (!workers || mib == 0 || mib > isize::MAX as usize >> 20)
         {
             return Err("pool.recycle_memory_mib requires worker mode and a positive size that fits the address space".into());
         }
@@ -606,25 +575,26 @@ impl Config {
             return Err("request_timeout must be positive".into());
         }
         if self.pool.request_format == RequestFormat::Native
-            && (self.pool.mode != Isolation::Worker || self.php.worker.is_none())
+            && (self.pool.mode != Mode::Worker || self.php.worker.is_none())
         {
             return Err(
                 "pool.request_format = \"native\" requires worker mode and php.worker".into(),
             );
         }
-        if self
-            .pool
-            .route
-            .iter()
-            .any(|route| route.request_format.is_some())
-            && (self.pool.mode != Isolation::Worker || self.pool.direct)
+        if !mixed
+            && self
+                .pool
+                .route
+                .iter()
+                .any(|route| route.request_format.is_some())
+            && (self.pool.mode != Mode::Worker || self.pool.direct)
         {
             return Err(
                 "pool.route.request_format requires worker mode with master dispatch".into(),
             );
         }
         if self.pool.in_process {
-            if self.pool.mode != Isolation::Worker || self.php.worker.is_none() {
+            if self.pool.mode != Mode::Worker || self.php.worker.is_none() {
                 return Err("in-process mode requires --mode worker and --worker".into());
             }
             if self.pool.direct || self.pool.preboot || self.php.boot.is_some() {
@@ -634,24 +604,26 @@ impl Config {
                 return Err("in-process mode supports one worker pool. Remove pool.route and fallback_children".into());
             }
         }
+        if mixed {
+            return self.compile_mixed().map(Some);
+        }
         let mut prefixes = std::collections::HashSet::new();
         for route in &self.pool.route {
-            // A prefix is matched against the request path, and every request
-            // path starts with '/'. One that cannot match anything is a typo,
-            // and a typo in routing must not look like it worked.
-            if !route.prefix.starts_with('/') {
-                return Err(format!(
-                    "pool.route prefix \"{}\" must start with '/'",
-                    route.prefix
-                ));
+            let prefix = route
+                .prefix
+                .as_deref()
+                .ok_or("pool.route requires a prefix")?;
+            if !prefix.starts_with('/') {
+                return Err(format!("pool.route prefix {prefix:?} must start with '/'"));
             }
-            // Equal prefixes shadow a whole worker pool and duplicate its
-            // Prometheus labels. A trailing slash changes routing semantics.
-            if !prefixes.insert(&route.prefix) {
-                return Err(format!("duplicate pool.route prefix {:?}", route.prefix));
+            if route.worker.is_none() {
+                return Err("pool.route requires a worker script".into());
+            }
+            if !prefixes.insert(prefix) {
+                return Err(format!("duplicate pool.route prefix {prefix:?}"));
             }
         }
-        Ok(())
+        Ok(None)
     }
 
     /// Settings that `pool.direct` disarms, each with the reason.
@@ -667,7 +639,7 @@ impl Config {
         // Only effective direct mode disarms anything. With another isolation
         // model the master still serves, and the warning about `direct` itself
         // covers that combination.
-        if !(self.pool.direct && self.pool.mode == Isolation::Worker) {
+        if !(self.pool.direct && self.pool.mode == Mode::Worker) {
             return Vec::new();
         }
         let mut disarmed = Vec::new();
@@ -823,7 +795,7 @@ mod tests {
         let default = Config::parse("[php]\ndocroot = \"/a\"\n").expect("parses");
         assert_eq!(
             default.pool.mode,
-            Isolation::RequestCycle,
+            Mode::RequestCycle,
             "the default must be the model that asks nothing of the application"
         );
         assert_eq!(
@@ -834,7 +806,7 @@ mod tests {
 
         let worker = Config::parse("[php]\ndocroot = \"/a\"\n\n[pool]\nmode = \"worker\"\n")
             .expect("parses");
-        assert_eq!(worker.pool.mode, Isolation::Worker);
+        assert_eq!(worker.pool.mode, Mode::Worker);
         assert_eq!(
             worker.pool.requests_per_child(),
             0,
@@ -844,7 +816,7 @@ mod tests {
         let forking =
             Config::parse("[php]\ndocroot = \"/a\"\n\n[pool]\nmode = \"fork-per-request\"\n")
                 .expect("parses");
-        assert_eq!(forking.pool.mode, Isolation::ForkPerRequest);
+        assert_eq!(forking.pool.mode, Mode::ForkPerRequest);
         assert_eq!(
             forking.pool.requests_per_child(),
             1,
@@ -919,7 +891,7 @@ mod tests {
         assert_eq!(config.php.ini, "memory_limit=512M");
         assert!(!config.routing.discover);
         assert!(!config.routing.static_files);
-        assert_eq!(config.pool.mode, Isolation::ForkPerRequest);
+        assert_eq!(config.pool.mode, Mode::ForkPerRequest);
         assert_eq!(config.pool.children, 16);
         assert_eq!(config.pool.requests_per_child(), 500);
         // Both of these were missing while the test was called

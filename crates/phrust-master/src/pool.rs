@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use phrust_proto::{Frame, HEADER_LEN, PhpRequest, decode, encode, payload_len};
+use phrust_routing::Policy;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::UnixStream;
 use tokio::sync::{Notify, OwnedSemaphorePermit, Semaphore};
@@ -143,6 +144,7 @@ pub struct Pool {
     pub(crate) stats: DispatchStats,
     backend: Backend,
     idle: Arc<Idle>,
+    pub(crate) policy: Option<Policy>,
     permits: Arc<Semaphore>,
     outputs: Arc<Semaphore>,
     live: Arc<AtomicUsize>,
@@ -176,6 +178,7 @@ impl Pool {
             stats: DispatchStats::default(),
             backend,
             idle: Arc::new(Idle::default()),
+            policy: None,
             permits: Arc::new(Semaphore::new(concurrency)),
             // One in-flight response per child plus 128 MiB of slow readers.
             outputs: Arc::new(Semaphore::new((concurrency + 4) * MAX_OUTPUT)),
@@ -196,10 +199,21 @@ impl Pool {
         children: usize,
         seconds: u32,
     ) -> std::io::Result<Arc<Self>> {
+        Self::supervised_with_policy(socket, children, seconds, None)
+    }
+
+    /// Enforce the selected policy in the master for a mixed routing plan.
+    pub fn supervised_with_policy(
+        socket: PathBuf,
+        children: usize,
+        seconds: u32,
+        policy: Option<Policy>,
+    ) -> std::io::Result<Arc<Self>> {
         let path = socket.with_extension("live");
         let _ = std::fs::remove_file(&path);
         let listener = tokio::net::UnixListener::bind(path)?;
         let mut pool = Self::new(socket, children);
+        pool.policy = policy;
         // Allow time for IPC and for the kernel to close a timed-out child's socket.
         pool.exchange_timeout = Duration::from_secs(u64::from(seconds) + 5);
         let pool = Arc::new(pool);
@@ -289,6 +303,9 @@ impl Pool {
     }
 
     async fn checkout(&self, path: &std::path::Path) -> io::Result<UnixStream> {
+        if self.policy == Some(Policy::SingleUse) {
+            return Self::connect(path).await;
+        }
         // Grow the FIFO to include newly booted children even with serial
         // traffic. Liveness is only a hint (a child could just have exited),
         // so never hold up a ready socket for more than a millisecond.
@@ -387,13 +404,16 @@ impl Pool {
         // Once dispatched the child can commit side effects even if the
         // HTTP client leaves. Only the exchange task may release this slot.
         let failed = self.failed.clone();
-        let idle = self.idle.clone();
+        let idle = (self.policy != Some(Policy::SingleUse)).then(|| self.idle.clone());
         let limit = self.exchange_timeout;
         tokio::spawn(async move {
             let _permit = permit;
-            let result = timeout(limit, Self::exchange(stream, request, allocation, &idle))
-                .await
-                .unwrap_or(Err(PoolError::Timeout));
+            let result = timeout(
+                limit,
+                Self::exchange(stream, request, allocation, idle.as_deref()),
+            )
+            .await
+            .unwrap_or(Err(PoolError::Timeout));
             if result.is_err() {
                 failed.fetch_add(1, Ordering::Relaxed);
             }
@@ -407,7 +427,7 @@ impl Pool {
         mut stream: UnixStream,
         request: PhpRequest,
         allocation: OwnedSemaphorePermit,
-        idle: &Idle,
+        idle: Option<&Idle>,
     ) -> Result<PhpResponse, PoolError> {
         stream.write_all(&encode(&Frame::Request(request))).await?;
 
@@ -445,7 +465,10 @@ impl Pool {
                 }
                 Frame::ResponseEnd { child_exiting } => {
                     if !child_exiting {
-                        idle.put(stream);
+                        // A single-use child must confirm retirement. Drop the
+                        // socket and report the failed exchange without replay.
+                        idle.ok_or_else(|| io::Error::from(io::ErrorKind::InvalidData))?
+                            .put(stream);
                     }
                     break;
                 }
@@ -797,6 +820,26 @@ mod tests {
                 .await
                 .expect("response frame");
         }
+    }
+
+    #[tokio::test]
+    async fn single_use_rejects_reuse_without_retrying_the_request() {
+        let path = socket_path("single-use");
+        let listener = UnixListener::bind(&path).unwrap();
+        let mut pool = Pool::new(path.clone(), 1);
+        pool.policy = Some(Policy::SingleUse);
+        let child = one_shot_child(
+            listener,
+            vec![Frame::ResponseEnd {
+                child_exiting: false,
+            }],
+        );
+        let (result, ()) = tokio::join!(pool.dispatch(request()), child);
+        assert!(matches!(result, Err(PoolError::Io(e)) if e.kind() == io::ErrorKind::InvalidData));
+        assert_eq!(pool.dispatched(), 1);
+        assert_eq!(pool.failed(), 1);
+        assert!(pool.idle.sockets.lock().unwrap().is_empty());
+        std::fs::remove_file(path).unwrap();
     }
 
     #[tokio::test]

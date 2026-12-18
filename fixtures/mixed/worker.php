@@ -2,7 +2,7 @@
 /**
  * The resident half of a mixed-isolation pool.
  *
- * Boots once and serves everything that is not a generated asset.
+ * Boots once and serves requests assigned to the resident pool.
  */
 $bootId = bin2hex(random_bytes(4));
 

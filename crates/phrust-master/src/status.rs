@@ -133,6 +133,12 @@ async fn respond(
 fn metrics(status: &Status) -> String {
     let mut out = String::new();
 
+    if status.pool.policy.is_some() {
+        out.push_str(
+            "# HELP phrust_pool_policy_info Configured execution policy in a mixed routing plan.\n",
+        );
+        out.push_str("# TYPE phrust_pool_policy_info gauge\n");
+    }
     out.push_str("# HELP phrust_pool_children Children configured in a pool.\n");
     out.push_str("# TYPE phrust_pool_children gauge\n");
     out.push_str("# HELP phrust_pool_live Children that have entered their request loop.\n");
@@ -185,6 +191,19 @@ fn metrics(status: &Status) -> String {
     let mut pool_line = |name: &str, pool: &Pool| {
         let name = escape_label(name);
         let stats = &pool.stats;
+        if let Some(policy) = pool.policy {
+            use phrust_routing::Policy;
+            let mode = match policy {
+                Policy::SingleUse => "single-use",
+                Policy::RequestCycle => "request-cycle",
+                Policy::Worker => "worker",
+            };
+            writeln!(
+                out,
+                "phrust_pool_policy_info{{pool=\"{name}\",mode=\"{mode}\"}} 1"
+            )
+            .unwrap();
+        }
         let label = format!("pool=\"{name}\"");
         writeln!(
             out,
