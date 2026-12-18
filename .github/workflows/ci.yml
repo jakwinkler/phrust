@@ -100,6 +100,7 @@ jobs:
             php -n php/core/tests/lifecycle.php
             cargo build --locked --release -p phrust
             python3 -B tests/mixed_pools.py target/release/phrust
+            python3 -B tests/isolation_pool.py target/release/phrust
             python3 -B tests/core.py target/release/phrust --process-only
             python3 tests/native_request.py target/release/phrust --process-only
             python3 tests/request_format.py target/release/phrust --process-only
@@ -166,6 +167,12 @@ jobs:
       # The book needs no PHP, so it does not need the container.
       - name: Install mdBook
         run: cargo install mdbook --locked --version 0.5.4
+      - name: Verify the recorded isolation trials and offline chart
+        run: |
+          python3 -B tests/isolation_memory.py
+          python3 -B tests/isolation_results.py
+          python3 -B bench/isolation_chart.py --out "$RUNNER_TEMP/1.1.0-memory.html"
+          cmp "$RUNNER_TEMP/1.1.0-memory.html" docs/assets/1.1.0-memory.html
       - name: Build the book
         run: mdbook build
 

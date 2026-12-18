@@ -16,6 +16,7 @@
 - [Warm boot: what it is worth](warm-boot.md)
 - [Deploying phrust](deployment.md)
 - [Benchmarks](benchmarks.md)
+  - [Memory and throughput with 32 PHP children](1.1.0-benchmarks.md)
   - [Throughput by mode in RC2](rc2-modes.md)
   - [RC2 worker comparison](rc2-workers.md)
   - [RC2 experiment with concurrent requests](rc2-fibers.md)

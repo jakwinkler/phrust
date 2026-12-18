@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Phrust 1.1.0 · Server memory with 32 PHP slots</title>
+<style>
+:root{
+ --bg:#faf9f6;--ink:#1c1b1a;--text:#555450;--muted:#696864;--line:#deddd6;--panel:#fff;--soft:#f4f3ef;
+ --accent:#f4511e;--rust:#aa3107;--peach:#fff1e9;--worker:#cf420d;--cycle:#185fc2;--single:#087559;--fpm:#8237aa;
+ --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+}
+@media(prefers-color-scheme:dark){
+ :root{
+  --bg:#181818;--ink:#fcfaf5;--text:#d2d1cd;--muted:#b4b3ad;--line:#42413f;--panel:#222221;--soft:#2c2c2a;
+  --accent:#ff7444;--rust:#ff9e7b;--peach:#40281e;--worker:#ff895a;--cycle:#89bcff;--single:#66d7b4;--fpm:#d9a1f4;
+ }
+}
+*{box-sizing:border-box}
+body,button,select,input{font:15px/1.4 Arial,Helvetica,sans-serif;color:var(--ink)}
+body,h1,h2,p{margin:0}
+body{background:var(--bg);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button,select,input{cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+svg{display:block;flex-shrink:0}
+.wrap{width:min(1080px,93%);margin:auto}
+header{border-bottom:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:10px}
+.top{min-height:60px}
+.brand{font-size:26px;font-weight:800;letter-spacing:-.06em;gap:8px}
+.brand svg{color:var(--accent)}
+.tag{font:12px var(--mono);letter-spacing:-.02em;color:var(--rust);background:var(--peach);border-radius:5px;padding:5px 8px}
+.setup{margin-left:auto;font-size:14px;color:var(--text)}
+.setup b{color:var(--ink)}
+.intro{justify-content:space-between;margin:22px 0 16px;align-items:flex-start;gap:20px}
+h1{font-size:clamp(30px,3.8vw,42px);letter-spacing:-.05em;line-height:1.12}
+h2{font-size:18px;letter-spacing:-.03em}
+p{color:var(--text)}
+code{font:14px/1.5 var(--mono);overflow-wrap:anywhere}
+.url{margin-top:7px;align-items:baseline;gap:7px}
+.url b{font:700 13px var(--mono);color:var(--rust)}
+.controls{gap:12px}
+.controls label{display:grid;gap:4px;font-size:13px;font-weight:bold;color:var(--text)}
+select{min-height:42px;padding:8px 26px 8px 11px;background:var(--panel);border:1px solid var(--line);border-radius:8px;font-weight:600}
+.sheet{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:17px 20px 10px;box-shadow:0 2px 6px #30100007}
+.note{font-size:13px;margin:0 0 13px}
+.plotTitle{justify-content:space-between;flex-wrap:wrap;gap:4px 10px}
+.plotTitle p{font-size:13px}
+#measure{min-height:36px;font-size:16px;letter-spacing:-.02em;padding-block:5px}
+@media(pointer:coarse){#measure{min-height:44px}}
+#chart{position:relative;margin:10px 0 0}
+#plot{width:100%;height:246px;touch-action:pan-y;cursor:crosshair;overflow:visible}
+#plot text{fill:var(--muted);font:12px var(--mono)}
+.axis{stroke:var(--line)}
+.trace{fill:none;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+#cursor{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
+.dot{stroke:var(--panel);stroke-width:1.5}
+.tracker{gap:16px;font-size:13px;color:var(--text)}
+.tracker label{display:flex;gap:7px;align-items:center;white-space:nowrap}
+.tracker output{font:600 14px var(--mono);color:var(--ink)}
+input[type=range]{accent-color:var(--ink);height:34px;flex:1;min-width:0;margin:0}
+.legend{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:8px}
+.legend button{min-width:0;display:grid;grid-template-columns:24px 1fr;align-items:center;gap:1px 9px;border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:var(--panel);text-align:left}
+.legend button:hover{border-color:var(--series)}
+.legend button[aria-pressed=false]{background:var(--soft)}
+.legend button[aria-pressed=false] svg{visibility:hidden}
+.legend button[aria-pressed=false] .mode{text-decoration:line-through;color:var(--muted)}
+.mode{font-size:14px;font-weight:600}
+.value{font-size:22px;font-weight:bold;letter-spacing:-.03em;grid-column:2;color:var(--series)}
+.value small{font-size:12px;font-weight:400;letter-spacing:normal;color:var(--muted)}
+.legend button[aria-pressed=false] .value{color:var(--muted)}
+.summary{margin-top:18px}
+.summary h2{margin-bottom:7px}
+table{width:100%;border-spacing:0;border-collapse:collapse;font-size:14px}
+th,td{text-align:right;border-bottom:1px solid var(--line);padding:6px 9px}
+th:first-child{text-align:left}
+thead th{font-weight:500;font-size:13px;color:var(--text)}
+thead tr:first-child th{font-weight:bold;text-align:center;background:var(--soft)}
+thead tr:first-child th:first-child{text-align:left}
+.group{border-left:1px solid var(--line)}
+tbody th{font-weight:600}
+tbody th span{display:flex;align-items:center;gap:8px}
+.metric{font-weight:600}
+tfoot{font-size:13px;color:var(--text)}
+footer{color:var(--text);font-size:13px;margin:12px 0 22px;display:grid;gap:12px;grid-template-columns:repeat(3,1fr)}
+footer b{color:var(--ink)}
+.visually-hidden{position:absolute;overflow:hidden;width:1px;height:1px;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:940px){
+ .intro{gap:12px}
+ .legend{gap:7px}
+ .legend button{grid-template-columns:20px 1fr;gap:2px 7px;padding:8px}
+ .mode{font-size:13px}
+ th,td{font-size:13px;padding:7px 5px}
+ thead th{font-size:12px}
+}
+@media(max-width:790px){
+ .wrap{max-width:680px}
+ .intro{flex-direction:column;margin:17px 0 12px}
+ .controls{width:100%;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+ select{width:100%;min-height:44px}
+ .sheet{padding:14px}
+ .legend{grid-template-columns:repeat(2,1fr)}
+ .legend button{grid-template-columns:22px 1fr auto;gap:5px;min-height:48px}
+ .value{grid-column:auto;font-size:18px}
+ .value small{display:none}
+ #plot{height:222px}
+ .tracker{gap:9px}
+ .tracker span{display:none}
+ input[type=range]{height:44px}
+ .top{min-height:54px}
+ .brand{font-size:22px}
+ .brand svg{width:28px}
+ footer{grid-template-columns:1fr;gap:7px}
+ .summary{margin-top:14px}
+ table{table-layout:fixed}
+ th,td{padding:6px 3px}
+ th:first-child{width:27%}
+ thead tr:first-child th{text-align:right}
+ .metric{font-weight:400}
+ tbody .section th{font-weight:600;text-align:left;background:var(--soft);color:var(--text)}
+}
+@media(max-width:560px){
+ .wrap{width:94%}
+ .top{gap:5px}
+ .brand{gap:4px}
+ .setup{font-size:12px;text-align:right}
+ .setup span{display:block}
+ .setup i{display:none}
+ .tag{font-size:11px;padding:4px 6px}
+ .sheet{padding:12px 10px 7px}
+ .legend button{grid-template-columns:21px 1fr;gap:2px 6px;padding:7px}
+ .value{grid-column:2;font-size:19px}
+ .value small{display:inline}
+ h1{font-size:clamp(26px,7vw,34px)}
+ code{font-size:13px}
+ .plotTitle p{font-size:12px}
+ .mode,th,td,thead th{font-size:12px}
+ #plot{height:200px}
+ #plot text{font-size:11px}
+}
+@media(max-width:370px){
+ .brand svg{display:none}
+ .legend button{grid-template-columns:16px 1fr;padding:6px;gap:2px 4px}
+ .legend svg{width:15px}
+ .mode,th,td,thead th{font-size:11px}
+ .value{font-size:18px}
+ select{font-size:14px;padding-inline:8px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap row top">
+ <div class="brand row">
+  <svg width="35" height="32" viewBox="0 0 42 36" aria-hidden="true">
+   <g fill="currentColor"><path d="M6 4a7 7 0 1 0 7 2l-3 6zM36 4a7 7 0 1 1-7 2l3 6z"/><rect x="8" y="13" width="26" height="17" rx="8"/></g>
+   <path d="M10 19 3 23M10 24l-6 6M16 28l-4 5m20-14 7 4m-7 1 6 6m-12-2 4 5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+   <path d="M16 19v3m10-3v3" stroke="var(--panel)" stroke-width="3" stroke-linecap="round"/>
+  </svg>Phrust
+ </div>
+ <span class="tag">1.1.0 preview</span>
+ <div class="setup"><span><b>32</b> PHP slots per mode</span><i> · </i><span><b>64</b> HTTP clients</span></div>
+</div></header>
+<main class="wrap">
+ <div class="row intro">
+  <div>
+   <h1>Server memory under load</h1>
+   <p class="row url"><b>GET</b><code id="path"></code></p>
+  </div>
+  <div class="controls row">
+   <label>Application<select id="app"></select></label>
+   <label>Round<select id="round"></select></label>
+  </div>
+ </div>
+ <p class="note" id="context" aria-live="polite"></p>
+ <section class="sheet" aria-label="Sampled memory under load">
+  <div class="plotTitle row">
+   <select id="measure" aria-label="Memory measure">
+    <option value="1">Active memory · MiB</option>
+    <option value="2">Container total · MiB</option>
+   </select>
+   <p id="description"></p>
+  </div>
+  <div id="chart"><svg id="plot" role="img" aria-label="Active server memory over time"></svg></div>
+  <div class="tracker row">
+   <label for="time">Elapsed <output id="stamp" for="time"></output></label>
+   <input id="time" type="range" min="0" max="1" step="1" aria-label="Elapsed time under load">
+   <span>Toggle lines below to rescale.</span>
+  </div>
+  <div id="legend" class="legend" role="group" aria-label="Visible modes and nearest memory samples"></div>
+  <div class="visually-hidden" id="readout" aria-live="polite"></div>
+ </section>
+ <section class="summary" aria-label="Memory by measurement method">
+  <h2>Round measurements · MiB</h2>
+  <table id="summary"></table>
+ </section>
+ <footer>
+  <p><b>Active memory</b> adds anonymous and shared memory across the server cgroup. Idle uses the same counters after traffic stops.</p>
+  <p><b>Process-tree PSS</b> apportions shared pages. Cold and warm bracket warm-up. Settled is the median of three readings after load.</p>
+  <p><b>Container peak</b> includes kernel memory and file cache. The maximum since startup is read after warm-up and after load. The exact peak time is unknown.</p>
+ </footer>
+ <noscript>Enable JavaScript to view the embedded measurements.</noscript>
+</main>
+<script id="data" type="application/json">__MEASUREMENTS__</script>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const data=JSON.parse(byId('data').textContent);
+const names={shop:'Magento 2.4.9',symfony:'Symfony',laravel:'Laravel'};
+const modes=[
+ {id:'worker', name:'Phrust worker', short:'Worker', color:'var(--worker)', dash:''},
+ {id:'request-cycle', name:'Request-cycle', short:'Cycle', color:'var(--cycle)', dash:'8 4'},
+ {id:'single-use', name:'Single-use', short:'Single use', color:'var(--single)', dash:'3 4'},
+ {id:'fpm', name:'nginx + PHP-FPM', short:'FPM', color:'var(--fpm)', dash:'12 4 2 4'},
+];
+const groups=[
+ ['Active memory', [['Median','anon_mib'],['High','high_mib'],['Idle','idle_mib']]],
+ ['Process-tree PSS', [['Cold','cold_pss_mib'],['Warm','warm_pss_mib'],['Settled','after_pss_mib']]],
+ ['Container peak', [['By warm-up','warm_peak_mib'],['By end','peak_mib']]],
+];
+const app=byId('app'),round=byId('round'),time=byId('time'),plot=byId('plot');
+const narrow=matchMedia('(max-width:790px)');
+const visible=new Set(modes.map(m=>m.id));
+const pretty=new Intl.NumberFormat('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});
+const measure=byId('measure');
+let results,scale,clock;
+
+function nearest(points,t){
+ return points.reduce((best,p)=>Math.abs(p[0]-t)<Math.abs(best[0]-t)?p:best);
+}
+
+function lineKey(mode){
+ return '<svg width="22" height="12" viewBox="0 0 22 12" aria-hidden="true"><path d="M1 6 H21" class="trace" stroke="'+mode.color+'" stroke-dasharray="'+mode.dash+'"/></svg>';
+}
+function table(){
+ const value=(mode,key)=>{
+  const n=results[mode.id][key];
+  return n===null?'—':pretty.format(n);
+ };
+ const fields=groups.map(([group,items])=>[group,items.filter(([,key])=>modes.some(m=>results[m.id][key]!==null))]);
+ let head='',body='';
+ if(narrow.matches){
+  head='<tr><th scope="col">MiB</th>'+modes.map(m=>'<th scope="col" style="color:'+m.color+'">'+m.short+'</th>').join('')+'</tr>';
+  for(const [group,items] of fields){
+   body+='<tbody><tr class="section"><th colspan="5" scope="rowgroup">'+group+'</th></tr>';
+   for(const [label,key] of items){
+    body+='<tr><th scope="row" class="metric">'+label+'</th>'+modes.map(m=>'<td>'+value(m,key)+'</td>').join('')+'</tr>';
+   }
+   body+='</tbody>';
+  }
+ }else{
+  head='<tr><th rowspan="2" scope="col">Server mode</th>'+fields.map(([g,items])=>'<th class="group" scope="colgroup" colspan="'+items.length+'">'+g+'</th>').join('')+'</tr><tr>';
+  for(const [,items] of fields)head+=items.map(([label],i)=>'<th scope="col" class="'+(i?'':'group')+'">'+label+'</th>').join('');
+  head+='</tr>';
+  body='<tbody>';
+  for(const mode of modes){
+   body+='<tr><th scope="row"><span>'+lineKey(mode)+mode.name+'</span></th>';
+   for(const [,items] of fields)body+=items.map(([,key],i)=>'<td class="'+(i?'':'group')+'">'+value(mode,key)+'</td>').join('');
+   body+='</tr>';
+  }
+  body+='</tbody>';
+ }
+ byId('summary').innerHTML='<thead>'+head+'</thead>'+body;
+}
+function svg(tag,attributes,text){
+ const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+ for(const [key,value] of Object.entries(attributes))node.setAttribute(key,value);
+ if(text!==undefined)node.textContent=text;
+ plot.append(node);
+ return node;
+}
+function draw(){
+ const width=plot.clientWidth,height=plot.clientHeight;
+ const shown=modes.filter(m=>visible.has(m.id));
+ const field=Number(measure.value);
+ const values=shown.flatMap(m=>results[m.id].points.map(point=>point[field]));
+ const max=Math.max(...values);
+ const low=visible.size===modes.length?0:Math.min(...values);
+ const rough=Math.max(max-low,10)/5;
+ const factor=10**Math.floor(Math.log10(rough || 1));
+ const step=([1,1.5,2,2.5,3,4,5,6,8,10].find(n=>n*factor>=rough)||10)*factor;
+ const floor=step*Math.max(0,Math.floor(low/step)-1);
+ const ceiling=step*Math.max(1,Math.ceil(max/step));
+ const right=width-17,top=10,bottom=height-25,left=ceiling>=1000?54:40;
+ const end=Math.ceil(Math.max(...modes.map(m=>results[m.id].points.at(-1)[0])));
+ const x=t=>left+(right-left)*t/end;
+ const y=m=>bottom-(bottom-top)*(m-floor)/(ceiling-floor);
+ scale={x,y,left,right,end};
+ plot.replaceChildren();
+ const xTicks=width<500?3:5;
+ for(let i=0;i<=xTicks;i++){
+  const t=end*i/xTicks;
+  svg('text',{x:x(t),y:height-4,'text-anchor':'middle'},+t.toFixed(1)+'s');
+ }
+ for(let n=floor;n<=ceiling;n+=step){
+  svg('line',{x1:left,x2:right,y1:y(n),y2:y(n),class:'axis'});
+  svg('text',{x:left-9,y:y(n)+4,'text-anchor':'end'},n.toLocaleString('en-US'));
+ }
+ for(const m of shown){
+  const points=results[m.id].points;
+  const d=points.map((p,i)=>(i?'L':'M')+x(p[0]).toFixed(2)+' '+y(p[field]).toFixed(2)).join('');
+  svg('path',{class:'trace',stroke:m.color,'stroke-dasharray':m.dash,d});
+ }
+ svg('line',{id:'cursor',y1:top,y2:bottom});
+ for(const m of shown)svg('circle',{class:'dot',id:'dot-'+m.id,r:4.7,fill:m.color});
+ const title=field===1?'Anonymous + shared memory':'Total cgroup memory, including kernel and file cache';
+ byId('description').textContent=title+' · Samples every ~200 ms';
+ plot.setAttribute('aria-label',names[app.value]+', round '+round.value+', '+title+' from 0 to '+end+' seconds for '+shown.map(m=>m.name).join(', ')+'. Use the elapsed time control to inspect the nearest observations.');
+ inspect();
+}
+function inspect(){
+ const t=clock[Number(time.value)][0];
+ const field=Number(measure.value);
+ byId('stamp').textContent=t.toFixed(1)+' s';
+ const x=scale.x(t);
+ byId('cursor').setAttribute('x1',x);
+ byId('cursor').setAttribute('x2',x);
+ const labels=[];
+ for(const m of modes){
+  const point=nearest(results[m.id].points,t);
+  const number=pretty.format(point[field]);
+  const dot=byId('dot-'+m.id);
+  if(dot){
+   dot.setAttribute('cx',scale.x(point[0]));
+   dot.setAttribute('cy',scale.y(point[field]));
+   labels.push(m.name+' '+number+' MiB');
+  }
+  byId('value-'+m.id).textContent=number;
+ }
+ time.setAttribute('aria-valuetext',t.toFixed(1)+' seconds. '+labels.join(', '));
+}
+function update(){
+ const view=data[app.value];
+ results=view.rounds[round.value];
+ const target=byId('path');
+ target.textContent=view.path;
+ byId('context').textContent=app.value==='shop'?
+  'All modes use the same emCube fork with full-page cache disabled. Only the resident worker runs emCube. The other modes run Magento’s pub/index.php.':
+  names[app.value]+' serves the same anonymous-user response in every mode.';
+ const oldTime=clock?.[Number(time.value)]?.[0];
+ clock=results.worker.points;
+ time.max=clock.length-1;
+ time.value=oldTime===undefined?Math.floor(clock.length/2):clock.indexOf(nearest(clock,oldTime));
+ table();
+ draw();
+}
+function selectApp(){
+ const previous=round.value;
+ const rounds=Object.keys(data[app.value].rounds);
+ round.replaceChildren(...rounds.map(n=>new Option(n+' of '+rounds.length,n)));
+ if(rounds.includes(previous))round.value=previous;
+ update();
+}
+for(const m of modes){
+ const button=document.createElement('button');
+ button.style.setProperty('--series',m.color);
+ button.setAttribute('aria-pressed','true');
+ button.setAttribute('aria-label',m.name);
+ button.innerHTML=lineKey(m)+'<span class="mode">'+m.name+'</span><span class="value"><span id="value-'+m.id+'"></span> <small>MiB</small></span>';
+ button.addEventListener('click',()=>{
+  if(visible.has(m.id)){
+   if(visible.size===1){
+    byId('readout').textContent='Keep at least one mode visible.';
+    return;
+   }
+   visible.delete(m.id);
+  }else visible.add(m.id);
+  button.setAttribute('aria-pressed',String(visible.has(m.id)));
+  draw();
+ });
+ byId('legend').append(button);
+}
+function pick(event){
+ const local=event.clientX-plot.getBoundingClientRect().left;
+ const {left,right,end}=scale;
+ time.value=clock.indexOf(nearest(clock,(local-left)*end/(right-left)));
+ inspect();
+}
+plot.addEventListener('pointermove',pick);
+plot.addEventListener('pointerdown',pick);
+time.addEventListener('input',inspect);
+measure.addEventListener('change',draw);
+app.addEventListener('change',selectApp);
+round.addEventListener('change',update);
+app.replaceChildren(...Object.keys(data).map(key=>new Option(names[key],key)));
+selectApp();
+new ResizeObserver(draw).observe(plot);
+narrow.addEventListener('change',table);
+</script>
+</body>
+</html>

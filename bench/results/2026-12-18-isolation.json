@@ -1,0 +1,53 @@
+{
+  "kernel": "7.0.0-48-generic",
+  "cpu": "Intel(R) Core(TM) Ultra 7 265K",
+  "image_id": "sha256:455e113cfb32a0e3b533aa7e5d1be2edcf141bc39d3c9dc0d76a00e30ace92c4",
+  "phrust_sha256": "172b3b28b0a3921a6b9e6bdc246f670af48e86fae7f666f829d2d18a55ae4242",
+  "client_sha256": "57ae6b6ecb1ecaa1367601c582832cfa9d981b66a981f49da1ea6eb6fd9f0fee",
+  "ini": "opcache.enable=1\nopcache.enable_cli=1\nopcache.jit=disable\nopcache.jit_buffer_size=0\nopcache.memory_consumption=512\nopcache.max_accelerated_files=60000\nopcache.validate_timestamps=0\nopcache.file_update_protection=0\nmemory_limit=1024M\nrealpath_cache_size=10M\nrealpath_cache_ttl=7200\ndisplay_errors=0\nlog_errors=1\nhtml_errors=0\nregister_argc_argv=0\nauto_globals_jit=0\noutput_buffering=0\nimplicit_flush=1\nmax_execution_time=0\n",
+  "sources": {
+    "isolation.py": "5922b3874d8ba88feaba89b71ed4d56a2b0aae282884707de5103407d752b693",
+    "isolation_load.go": "4e27aea22ffac7791d94f695a53d26c8f91a2b66ff6a68ee15f70d5aaafdb4d1",
+    "isolation_memory.py": "f9dac4e511f00ef481c6fbb777c39bc1d2d4132d32d8e2f840d8793d668c1642",
+    "isolation_frameworks.py": "fdcc8342167a6fcaa9a82c0f5e80a6979d59355e4005cc27ca6713d97d8b4000"
+  },
+  "settings": {
+    "image": "phrust-dev:latest",
+    "modes": [
+      "worker",
+      "single-use",
+      "request-cycle",
+      "fpm"
+    ],
+    "server_cpus": "0-7",
+    "client_cpus": "8-11",
+    "memory": "8g",
+    "children": 32,
+    "clients": 64,
+    "seconds": 15,
+    "warm": 5,
+    "rounds": 4
+  },
+  "campaigns": [
+    {
+      "apps": [
+        "shop"
+      ],
+      "started": "2026-12-18T20:07:35+00:00",
+      "fpc": [
+        "2026-12-18T20:07:35+00:00 full_page: 0",
+        "2026-12-18T20:13:55+00:00 full_page: 0"
+      ]
+    },
+    {
+      "apps": [
+        "symfony",
+        "laravel"
+      ],
+      "started": "2026-12-18T20:13:59+00:00"
+    }
+  ],
+  "trials": 48,
+  "samples": 3552,
+  "requests": 6199507
+}

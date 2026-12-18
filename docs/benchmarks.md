@@ -15,6 +15,14 @@ routes and includes a deliberate HTTP wait. Compare configurations within each s
 Laravel.** It used 12.7% and 10.5% fewer CPU cycles per request, respectively.
 The Laravel throughput ranges overlapped.
 
+## Process isolation in the 1.1 preview
+
+[Compare 32 resident workers with 32 single-use children](1.1.0-benchmarks.md)
+on Magento with emCube, Symfony and Laravel. The study also measures
+request-cycle and nginx with PHP-FPM. It separates under-load memory,
+post-load PSS and whole-container peaks. These runs use separate PHP
+processes and different routes from the four-thread comparison below.
+
 ## 2026-12-13 RC1 worker performance
 
 Phrust 1.0.0-rc1 **in-process** vs FrankenPHP 1.12.7 **worker**. Each server

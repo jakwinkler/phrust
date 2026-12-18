@@ -13,6 +13,11 @@ build. The optional [worker lifecycle](php/core/README.md),
 packages support request cleanup and application-defined settings refresh.
 The public installer still serves 1.0.1.
 
+See the [32-worker memory and throughput comparison](docs/1.1.0-benchmarks.md)
+for Magento with emCube, Symfony and Laravel. Inspect the
+[trial measurements](bench/results/2026-12-18-isolation.csv) and
+[memory samples](bench/results/2026-12-18-isolation-samples.csv).
+
 ## Install
 
 The Linux x86-64 binary includes PHP 8.5.13 ZTS and needs glibc 2.35+ and libgcc.
