@@ -124,12 +124,14 @@ def _children(tree, root, kind):
 
 
 def sample(root_pid: int, *, kind="phrust", extra_roots=None,
-           expected_children=None, budget_ms=300) -> dict:
+           expected_children=None, budget_ms=300, include_processes=False) -> dict:
     """Read one tree and any distinct extra masters. Returns JSON-safe data.
 
     children contains primary PHP worker [PID, starttime in ticks] pairs at
     opening. Use it with complete and expected_children to verify stable warm
     baselines. Roles include zero counts for known but absent process types.
+    Set include_processes to retain each verified rollup by integer PID.
+    Check complete before grouping children by their parent zygote.
     """
     if not math.isfinite(budget_ms) or budget_ms <= 0:
         raise ValueError("budget_ms must be positive and finite")
@@ -147,6 +149,7 @@ def sample(root_pid: int, *, kind="phrust", extra_roots=None,
     before = _census(roots, deadline, errors)
     keys = ("expected", "sampled", "cpu_ticks", "waited_ticks", *MEMORY)
     roles = {role: dict.fromkeys(keys, 0) for mode in roots.values() for role in ROLES[mode]}
+    processes = {} if include_processes else None
     for pid, (role, _, stat) in before.items():
         if role not in roles:
             roles[role] = dict.fromkeys(keys, 0)
@@ -169,6 +172,9 @@ def sample(root_pid: int, *, kind="phrust", extra_roots=None,
             errors[_problem(exc)] += 1
             continue
         row["sampled"] += 1
+        if processes is not None:
+            processes[pid] = {"parent": stat.parent, "start": stat.start, "role": role,
+                              **dict(zip(MEMORY, values))}
         for key, value in zip(MEMORY, values):
             row[key] += value
 
@@ -185,7 +191,7 @@ def sample(root_pid: int, *, kind="phrust", extra_roots=None,
     timed_out = elapsed * 1000 >= budget_ms
     complete = (not errors and not timed_out and opening == closing
                 and totals["sampled"] == totals["expected"])
-    return {
+    result = {
         **totals, "duration_ms": round(elapsed * 1000, 3),
         "complete": complete, "timed_out": timed_out,
         "clock_ticks_per_second": os.sysconf("SC_CLK_TCK"),
@@ -193,3 +199,6 @@ def sample(root_pid: int, *, kind="phrust", extra_roots=None,
         "departed": None if timed_out else len(opening - closing),
         "arrived": None if timed_out else len(closing - opening),
     }
+    if processes is not None:
+        result["processes"] = processes
+    return result

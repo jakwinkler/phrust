@@ -42,6 +42,26 @@ def files(*parents):
 
 
 class SamplerTests(unittest.TestCase):
+    def test_optional_process_rows_preserve_pool_ownership_and_totals(self):
+        proc = files(0, 1, 1, 2, 3)
+        with (patch.object(memory, "_read", proc.__getitem__),
+              patch.object(memory.time, "monotonic", return_value=0)):
+            default = memory.sample(1, expected_children=2)
+            result = memory.sample(1, expected_children=2, include_processes=True)
+        self.assertTrue(result["complete"])
+        self.assertNotIn("processes", default)
+        processes = result.pop("processes")
+        self.assertEqual(result, default)
+        self.assertEqual(set(processes), {1, 2, 3, 4, 5})
+        self.assertEqual(processes[1]["role"], "master")
+        self.assertEqual(processes[2]["role"], "zygote")
+        self.assertEqual(processes[4], {"parent": 2, "start": 40, "role": "child",
+                                        "pss_kib": 60, "uss_kib": 30, "rss_kib": 100,
+                                        "swap_pss_kib": 4})
+        self.assertEqual(processes[5]["parent"], 3)
+        for key in memory.MEMORY:
+            self.assertEqual(sum(row[key] for row in processes.values()), result[key])
+
     def test_accounting_for_fpm_and_nginx(self):
         proc = files(0, 1, 1, 0, 4)
         with patch.object(memory, "_read", proc.__getitem__):
@@ -65,8 +85,9 @@ class SamplerTests(unittest.TestCase):
             return proc[path]
 
         with patch.object(memory, "_read", read):
-            result = memory.sample(1, expected_children=1)
+            result = memory.sample(1, expected_children=1, include_processes=True)
         self.assertFalse(result["complete"])
+        self.assertNotIn(3, result["processes"])
         self.assertEqual(result["children"], [[3, 30]])
         self.assertEqual(result["departed"], 1)
         self.assertEqual(result["arrived"], 1)
@@ -99,8 +120,9 @@ class SamplerTests(unittest.TestCase):
             return proc[path]
 
         with patch.object(memory, "_read", read):
-            result = memory.sample(1, expected_children=3)
+            result = memory.sample(1, expected_children=3, include_processes=True)
         self.assertFalse(result["complete"])
+        self.assertEqual(set(result["processes"]), {1, 2})
         self.assertEqual(result["sampled"], 2)
         self.assertEqual(result["expected"], 4)
         self.assertEqual(result["errors"]["permission_denied"], 1)

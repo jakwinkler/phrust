@@ -1,0 +1,315 @@
+{
+  "started": "2026-12-18T20:33:56+00:00",
+  "runs": [
+    {
+      "run": 1,
+      "variant": "ordinary",
+      "checkout_pids": 1024,
+      "catalog_pids": 32,
+      "before": {
+        "master_pss_kib": 4703,
+        "checkout_zygote_pss_kib": 13079,
+        "checkout_children_pss_kib": 12288,
+        "checkout_children_uss_kib": 3160,
+        "catalog_zygote_pss_kib": 11436,
+        "catalog_children_pss_kib": 25688,
+        "catalog_children_uss_kib": 11732,
+        "tree_pss_kib": 67194
+      },
+      "after": {
+        "master_pss_kib": 5551,
+        "checkout_zygote_pss_kib": 12914,
+        "checkout_children_pss_kib": 12272,
+        "checkout_children_uss_kib": 3208,
+        "catalog_zygote_pss_kib": 10860,
+        "catalog_children_pss_kib": 29276,
+        "catalog_children_uss_kib": 14212,
+        "tree_pss_kib": 70873
+      },
+      "start_bytes": 70369280,
+      "start_peak_bytes": 70565888,
+      "peak_bytes": 87404544,
+      "end_bytes": 73289728
+    },
+    {
+      "run": 1,
+      "variant": "paused",
+      "checkout_pids": 1024,
+      "catalog_pids": 32,
+      "before": {
+        "master_pss_kib": 4775,
+        "checkout_zygote_pss_kib": 12882,
+        "checkout_children_pss_kib": 12255,
+        "checkout_children_uss_kib": 3160,
+        "catalog_zygote_pss_kib": 11403,
+        "catalog_children_pss_kib": 26296,
+        "catalog_children_uss_kib": 12244,
+        "tree_pss_kib": 67611
+      },
+      "after": {
+        "master_pss_kib": 5684,
+        "checkout_zygote_pss_kib": 12735,
+        "checkout_children_pss_kib": 12267,
+        "checkout_children_uss_kib": 3204,
+        "catalog_zygote_pss_kib": 10810,
+        "catalog_children_pss_kib": 29220,
+        "catalog_children_uss_kib": 14088,
+        "tree_pss_kib": 70716
+      },
+      "start_bytes": 75751424,
+      "start_peak_bytes": 75902976,
+      "peak_bytes": 101060608,
+      "end_bytes": 79896576
+    },
+    {
+      "run": 2,
+      "variant": "paused",
+      "checkout_pids": 1024,
+      "catalog_pids": 32,
+      "before": {
+        "master_pss_kib": 4728,
+        "checkout_zygote_pss_kib": 12691,
+        "checkout_children_pss_kib": 12287,
+        "checkout_children_uss_kib": 3160,
+        "catalog_zygote_pss_kib": 11148,
+        "catalog_children_pss_kib": 26200,
+        "catalog_children_uss_kib": 12244,
+        "tree_pss_kib": 67054
+      },
+      "after": {
+        "master_pss_kib": 5635,
+        "checkout_zygote_pss_kib": 12579,
+        "checkout_children_pss_kib": 12290,
+        "checkout_children_uss_kib": 3200,
+        "catalog_zygote_pss_kib": 10569,
+        "catalog_children_pss_kib": 29200,
+        "catalog_children_uss_kib": 14220,
+        "tree_pss_kib": 70273
+      },
+      "start_bytes": 70901760,
+      "start_peak_bytes": 70901760,
+      "peak_bytes": 96628736,
+      "end_bytes": 75313152
+    },
+    {
+      "run": 2,
+      "variant": "ordinary",
+      "checkout_pids": 1024,
+      "catalog_pids": 32,
+      "before": {
+        "master_pss_kib": 4556,
+        "checkout_zygote_pss_kib": 12845,
+        "checkout_children_pss_kib": 12141,
+        "checkout_children_uss_kib": 3032,
+        "catalog_zygote_pss_kib": 11350,
+        "catalog_children_pss_kib": 25624,
+        "catalog_children_uss_kib": 11732,
+        "tree_pss_kib": 66516
+      },
+      "after": {
+        "master_pss_kib": 5385,
+        "checkout_zygote_pss_kib": 12707,
+        "checkout_children_pss_kib": 12279,
+        "checkout_children_uss_kib": 3204,
+        "catalog_zygote_pss_kib": 10401,
+        "catalog_children_pss_kib": 29664,
+        "catalog_children_uss_kib": 14332,
+        "tree_pss_kib": 70436
+      },
+      "start_bytes": 70664192,
+      "start_peak_bytes": 70664192,
+      "peak_bytes": 87441408,
+      "end_bytes": 74248192
+    },
+    {
+      "run": 3,
+      "variant": "ordinary",
+      "checkout_pids": 1024,
+      "catalog_pids": 32,
+      "before": {
+        "master_pss_kib": 4773,
+        "checkout_zygote_pss_kib": 12795,
+        "checkout_children_pss_kib": 12201,
+        "checkout_children_uss_kib": 3160,
+        "catalog_zygote_pss_kib": 11285,
+        "catalog_children_pss_kib": 25607,
+        "catalog_children_uss_kib": 11732,
+        "tree_pss_kib": 66661
+      },
+      "after": {
+        "master_pss_kib": 5723,
+        "checkout_zygote_pss_kib": 12653,
+        "checkout_children_pss_kib": 12242,
+        "checkout_children_uss_kib": 3200,
+        "catalog_zygote_pss_kib": 10325,
+        "catalog_children_pss_kib": 29516,
+        "catalog_children_uss_kib": 14268,
+        "tree_pss_kib": 70459
+      },
+      "start_bytes": 71352320,
+      "start_peak_bytes": 71720960,
+      "peak_bytes": 88432640,
+      "end_bytes": 74559488
+    },
+    {
+      "run": 3,
+      "variant": "paused",
+      "checkout_pids": 1024,
+      "catalog_pids": 32,
+      "before": {
+        "master_pss_kib": 4676,
+        "checkout_zygote_pss_kib": 12609,
+        "checkout_children_pss_kib": 12109,
+        "checkout_children_uss_kib": 3032,
+        "catalog_zygote_pss_kib": 11455,
+        "catalog_children_pss_kib": 26328,
+        "catalog_children_uss_kib": 12244,
+        "tree_pss_kib": 67177
+      },
+      "after": {
+        "master_pss_kib": 5718,
+        "checkout_zygote_pss_kib": 12480,
+        "checkout_children_pss_kib": 12296,
+        "checkout_children_uss_kib": 3208,
+        "catalog_zygote_pss_kib": 10918,
+        "catalog_children_pss_kib": 29152,
+        "catalog_children_uss_kib": 14076,
+        "tree_pss_kib": 70564
+      },
+      "start_bytes": 75055104,
+      "start_peak_bytes": 75456512,
+      "peak_bytes": 99516416,
+      "end_bytes": 79458304
+    },
+    {
+      "run": 4,
+      "variant": "paused",
+      "checkout_pids": 1024,
+      "catalog_pids": 32,
+      "before": {
+        "master_pss_kib": 4719,
+        "checkout_zygote_pss_kib": 12510,
+        "checkout_children_pss_kib": 12237,
+        "checkout_children_uss_kib": 3160,
+        "catalog_zygote_pss_kib": 11418,
+        "catalog_children_pss_kib": 26552,
+        "catalog_children_uss_kib": 12372,
+        "tree_pss_kib": 67436
+      },
+      "after": {
+        "master_pss_kib": 5653,
+        "checkout_zygote_pss_kib": 12340,
+        "checkout_children_pss_kib": 12256,
+        "checkout_children_uss_kib": 3200,
+        "catalog_zygote_pss_kib": 10810,
+        "catalog_children_pss_kib": 29423,
+        "catalog_children_uss_kib": 14196,
+        "tree_pss_kib": 70482
+      },
+      "start_bytes": 70234112,
+      "start_peak_bytes": 70639616,
+      "peak_bytes": 95715328,
+      "end_bytes": 74715136
+    },
+    {
+      "run": 4,
+      "variant": "ordinary",
+      "checkout_pids": 1024,
+      "catalog_pids": 32,
+      "before": {
+        "master_pss_kib": 4918,
+        "checkout_zygote_pss_kib": 12806,
+        "checkout_children_pss_kib": 12077,
+        "checkout_children_uss_kib": 3032,
+        "catalog_zygote_pss_kib": 11206,
+        "catalog_children_pss_kib": 25919,
+        "catalog_children_uss_kib": 11860,
+        "tree_pss_kib": 66926
+      },
+      "after": {
+        "master_pss_kib": 5716,
+        "checkout_zygote_pss_kib": 12682,
+        "checkout_children_pss_kib": 12114,
+        "checkout_children_uss_kib": 3080,
+        "catalog_zygote_pss_kib": 10553,
+        "catalog_children_pss_kib": 29499,
+        "catalog_children_uss_kib": 14360,
+        "tree_pss_kib": 70564
+      },
+      "start_bytes": 69345280,
+      "start_peak_bytes": 69656576,
+      "peak_bytes": 86372352,
+      "end_bytes": 72491008
+    },
+    {
+      "run": 5,
+      "variant": "ordinary",
+      "checkout_pids": 1024,
+      "catalog_pids": 32,
+      "before": {
+        "master_pss_kib": 4657,
+        "checkout_zygote_pss_kib": 12554,
+        "checkout_children_pss_kib": 12287,
+        "checkout_children_uss_kib": 3160,
+        "catalog_zygote_pss_kib": 11978,
+        "catalog_children_pss_kib": 25592,
+        "catalog_children_uss_kib": 11732,
+        "tree_pss_kib": 67068
+      },
+      "after": {
+        "master_pss_kib": 5415,
+        "checkout_zygote_pss_kib": 12442,
+        "checkout_children_pss_kib": 12256,
+        "checkout_children_uss_kib": 3200,
+        "catalog_zygote_pss_kib": 11013,
+        "catalog_children_pss_kib": 29519,
+        "catalog_children_uss_kib": 14204,
+        "tree_pss_kib": 70645
+      },
+      "start_bytes": 70148096,
+      "start_peak_bytes": 71061504,
+      "peak_bytes": 87023616,
+      "end_bytes": 73687040
+    },
+    {
+      "run": 5,
+      "variant": "paused",
+      "checkout_pids": 1024,
+      "catalog_pids": 32,
+      "before": {
+        "master_pss_kib": 4664,
+        "checkout_zygote_pss_kib": 13130,
+        "checkout_children_pss_kib": 12251,
+        "checkout_children_uss_kib": 3160,
+        "catalog_zygote_pss_kib": 11287,
+        "catalog_children_pss_kib": 26183,
+        "catalog_children_uss_kib": 12244,
+        "tree_pss_kib": 67515
+      },
+      "after": {
+        "master_pss_kib": 5669,
+        "checkout_zygote_pss_kib": 12997,
+        "checkout_children_pss_kib": 12256,
+        "checkout_children_uss_kib": 3200,
+        "catalog_zygote_pss_kib": 10393,
+        "catalog_children_pss_kib": 29384,
+        "catalog_children_uss_kib": 14064,
+        "tree_pss_kib": 70699
+      },
+      "start_bytes": 70860800,
+      "start_peak_bytes": 70860800,
+      "peak_bytes": 95555584,
+      "end_bytes": 75153408
+    }
+  ],
+  "server_cpus": "0-7",
+  "client_cpus": "8-11",
+  "phrust_sha256": "172b3b28b0a3921a6b9e6bdc246f670af48e86fae7f666f829d2d18a55ae4242",
+  "image_id": "sha256:455e113cfb32a0e3b533aa7e5d1be2edcf141bc39d3c9dc0d76a00e30ace92c4",
+  "sources": {
+    "bench/checkout_memory.py": "455c0922158ea1e344aa3945bc3012912bf48238e07ce901542c43f63846382a",
+    "tests/isolation_pool.py": "6ce20c093bbb453ec44918054c2fb7ba636aa0f2280dc8fe641ee9b269f46e2c",
+    "bench/isolation_memory.py": "5ee3e818b654605718a0429ed7ba58952d60e60bda01ba176ec14ac9df1c8305",
+    "bench/isolation.py": "5922b3874d8ba88feaba89b71ed4d56a2b0aae282884707de5103407d752b693"
+  }
+}

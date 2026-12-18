@@ -9,7 +9,9 @@ from in_process import HOST, server
 from production import get
 
 
-SOURCE = r"""<?php
+def source(checkpoint=''):
+    """The optional PHP checkpoint lets the RAM probe hold all 64 clients."""
+    return r"""<?php
 $fresh = getenv('PHRUST_PROBE_ROLE') === 'fresh';
 $count = 0;
 $run = static function () use ($fresh, &$count) {
@@ -25,7 +27,7 @@ $run = static function () use ($fresh, &$count) {
             usleep(2000);
         }
     }
-    echo json_encode([getmypid(), $fresh, ++$count, $_COOKIE['shopper'] ?? null,
+""" + checkpoint + r"""    echo json_encode([getmypid(), $fresh, ++$count, $_COOKIE['shopper'] ?? null,
         $_SERVER['REQUEST_URI'], file_get_contents('php://input')], JSON_THROW_ON_ERROR);
 };
 if ($fresh) {
@@ -68,15 +70,18 @@ def exercise(port, client):
 
 def check(port, status):
     fresh, resident = set(), {}
+    checkout_steps = [set() for _ in range(32)]
     with ThreadPoolExecutor(max_workers=64) as executor:
         for batch in executor.map(lambda i: exercise(port, i), range(64)):
-            for pid, single, count in batch:
+            for step, (pid, single, count) in enumerate(batch):
                 if single:
                     assert count == 1 and pid not in fresh, (pid, count)
                     fresh.add(pid)
+                    checkout_steps[step].add(pid)
                 else:
                     resident.setdefault(pid, []).append(count)
     assert len(fresh) == 1024 and len(resident) == 32 and fresh.isdisjoint(resident)
+    assert all(len(pids) == 32 for pids in checkout_steps)
     for counts in resident.values():
         assert sorted(counts) == list(range(1, len(counts) + 1)), counts
     code, metrics = get(status, '/metrics')
@@ -85,14 +90,15 @@ def check(port, status):
         for key, value in (('pool_children', 32), ('requests_total', 1024),
                            ('request_failures_total', 0), ('zygote_restarts_total', 0)):
             assert f'phrust_{key}{{pool="{pool}"}} {value}' in metrics.splitlines(), (pool, key)
-    print('64 persistent clients passed. 1,024 catalog requests used 32 resident PIDs. '
-          '1,024 checkout requests used 1,024 distinct PIDs.')
+    return set(resident), checkout_steps
 
 
 if __name__ == '__main__':
     if not __debug__:
         raise SystemExit('Run with assertions enabled')
     with tempfile.TemporaryFile() as log, server(
-        children=32, deadline=12, in_process=False, source=SOURCE, extra=ROUTE, stderr=log,
+        children=32, deadline=12, in_process=False, source=source(), extra=ROUTE, stderr=log,
     ) as (_, port, status, _):
         check(port, status)
+    print('64 persistent clients passed. 1,024 catalog requests used 32 resident PIDs. '
+          '1,024 checkout requests used 1,024 distinct PIDs.')

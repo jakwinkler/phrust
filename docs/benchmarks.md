@@ -23,6 +23,11 @@ request-cycle and nginx with PHP-FPM. It separates under-load memory,
 post-load PSS and whole-container peaks. These runs use separate PHP
 processes and different routes from the four-thread comparison below.
 
+The [synthetic checkout test](1.1.0-benchmarks.md#how-much-ram-did-1024-checkout-processes-use)
+tracks 1,024 distinct PHP processes through 32 checkout slots alongside
+32 resident catalog workers. The checkout pool measured 35.6 MiB of PSS
+while occupied and 24.3 MiB one second after the last response.
+
 ## 2026-12-13 RC1 worker performance
 
 Phrust 1.0.0-rc1 **in-process** vs FrankenPHP 1.12.7 **worker**. Each server
