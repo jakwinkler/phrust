@@ -131,6 +131,10 @@ TOML],
         'title' => 'Worker mode',
         'lead' => 'Move expensive application startup outside the request handler. Keep request-specific data inside it.',
         'sections' => [
+            'process-isolation' => [
+                'Process isolation in action',
+                ['Video', 'isolation', 'What happens when one PHP request stalls? Watch two workers serve eight requests while the third waits. After a one-second timeout, Phrust replaces just the stalled worker.'],
+            ],
             'script' => [
                 'Write a worker',
                 'Create `worker.php` beside your `public` directory. Keep an existing `public/index.php` for the front controller. This example creates a boot ID and counts the requests handled by one worker.',

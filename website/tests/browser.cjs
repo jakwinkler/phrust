@@ -186,7 +186,7 @@ const { chromium } = require('playwright'),
         await click('label[for="route-2"]');
         assert.match(await text('.route-result:visible'), /Default pool · 8 slots/);
         assert.deepEqual(await page.locator('.route-result:visible strong').allTextContents(), ['PHP A', 'PHP B']);
-        for (const path of ['/about', '/', '/compare', '/activity', '/docs/1.1.0', '/docs/amphp', '/benchmarks/modes', '/docs/configuration', '/benchmarks?metric=cycles_per_request', '/benchmarks/soak', '/benchmarks/emcube']) {
+        for (const path of ['/about', '/', '/compare', '/activity', '/docs/1.1.0', '/docs/workers', '/docs/amphp', '/benchmarks/modes', '/docs/configuration', '/benchmarks?metric=cycles_per_request', '/benchmarks/soak', '/benchmarks/emcube']) {
             await page.goto(base + path);
             await page.evaluate(() => document.fonts.ready);
             for (const width of [320, 390, 741, 821, 901, 980, 1111, 1400]) {
@@ -202,6 +202,7 @@ const { chromium } = require('playwright'),
         });
         nojs.setDefaultTimeout(3000);
         await nojs.goto(base);
+        assert.match(await nojs.getAttribute('#overview', 'href'), /\/releases\/videos\/.*\.mp4$/);
         assert.equal(await nojs.locator('#resources table:visible').count(), 3);
         await nojs.click('[data-framework="laravel"]');
         await nojs.click('[data-setup="docker"]');
@@ -236,6 +237,8 @@ const { chromium } = require('playwright'),
         assert.match(await nojs.locator('.amp-result').innerText(), /finishes at 25 ms/);
         await nojs.click('.guide-index a[href="/docs/workers"]');
         assert.match(await nojs.locator('h1').innerText(), /Worker mode/);
+        assert(await nojs.locator('#process-isolation video[controls]').isVisible());
+        assert(await nojs.locator('.video-preview button').isHidden());
         await nojs.click('a[href="/compare#test"]');
         assert.match(await nojs.locator('#test').innerText(), /1 → 1 → 2/);
         assert.equal(await nojs.locator('#worker-code pre').count(), 2);

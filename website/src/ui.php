@@ -8,6 +8,27 @@ const VERSION = '1.0.1';
 const INSTALL_VERSION = VERSION;
 const ROOT = __DIR__ . '/..';
 
+// Caddy serves these immutable MP4s directly, including byte-range requests.
+const VIDEOS = [
+    'overview' => [
+        'title' => 'How Phrust works', 'duration' => '0:58',
+        'url' => ORIGIN.'/releases/videos/phrust-overview-8af977d2679b.mp4',
+    ],
+    'isolation' => [
+        'title' => 'Process isolation for PHP workers', 'duration' => '1:20',
+        'url' => ORIGIN.'/releases/videos/phrust-process-isolation-fd2a99619350.mp4',
+    ],
+];
+
+function videoPlayer(string $key): string
+{
+    $video = VIDEOS[$key];
+    return '<video controls playsinline preload="none" width="1080" height="1350" aria-label="'.h($video['title']).'"'
+        .' poster="/assets/videos/'.$key.'.png" src="'.h($video['url']).'">'
+        .'<track kind="captions" label="English" srclang="en" src="/videos/'.$key.'.en.vtt">'
+        .'<a href="'.h($video['url']).'">Watch '.h($video['title']).' (MP4)</a></video>';
+}
+
 function h(string $value): string
 {
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -17,6 +38,7 @@ function icon(string $name, int $size = 19): string
 {
     static $icons = [
         'arrow' => 'M4 12h16m-7-7 7 7-7 7',
+        'play' => 'M6 4v16l13-8z',
         'up' => 'M5 19 19 5M6 5h13v13',
         'bars' => 'M4 20v-6m7 6V4m7 16V9',
         'chart' => 'M3 3v18h18M8 16v-5m5 5V6m5 10V9',

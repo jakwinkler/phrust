@@ -1,0 +1,119 @@
+WEBVTT
+
+1
+00:00:00.060 --> 00:00:04.080
+One PHP request gets stuck.
+What happens to the others?
+
+2
+00:00:04.090 --> 00:00:05.390
+Meet Phrust.
+
+3
+00:00:05.400 --> 00:00:10.040
+It’s an open source web server
+written in Rust, with PHP built in.
+
+4
+00:00:10.050 --> 00:00:13.530
+Here’s what sets Phrust apart.
+Process isolation.
+
+5
+00:00:13.540 --> 00:00:18.493
+In worker mode, each PHP worker runs
+in its own process by default.
+
+6
+00:00:18.640 --> 00:00:20.480
+We set a one-second timeout,
+
+7
+00:00:20.490 --> 00:00:23.040
+then deliberately stalled one request.
+
+8
+00:00:23.050 --> 00:00:26.744
+While it was stuck, the other two workers
+served eight requests.
+
+9
+00:00:26.810 --> 00:00:28.861
+That one request timed out.
+
+10
+00:00:29.110 --> 00:00:31.545
+Phrust replaced just the stalled worker.
+
+11
+00:00:32.130 --> 00:00:34.139
+So why keep workers running?
+
+12
+00:00:34.280 --> 00:00:39.126
+In Phrust’s default mode, the app boots up
+and shuts down on every request.
+
+13
+00:00:40.120 --> 00:00:43.857
+With worker mode, your framework
+boots just once per worker.
+
+14
+00:00:43.920 --> 00:00:46.761
+The next request can skip
+that startup work.
+
+15
+00:00:47.130 --> 00:00:49.720
+One worker can still serve many users.
+
+16
+00:00:49.730 --> 00:00:53.936
+Your code has to clear user data
+from the worker between requests.
+
+17
+00:00:54.080 --> 00:00:57.433
+Here’s how Phrust tests that
+in Symfony and Laravel.
+
+18
+00:00:57.490 --> 00:00:58.970
+Alice signs in.
+
+19
+00:00:58.980 --> 00:01:00.470
+Bob signs in.
+
+20
+00:01:00.480 --> 00:01:03.740
+Then a guest asks the very same worker,
+“Who am I?”
+
+21
+00:01:03.750 --> 00:01:05.311
+The answer should be…
+
+22
+00:01:05.340 --> 00:01:06.623
+Anonymous.
+
+23
+00:01:07.150 --> 00:01:09.710
+Want a separate process
+for each request?
+
+24
+00:01:09.720 --> 00:01:13.755
+Phrust can also fork a new child
+from an app that’s already running.
+
+25
+00:01:14.100 --> 00:01:15.830
+Try Phrust on Linux.
+
+26
+00:01:15.840 --> 00:01:19.513
+Find the setup guide and benchmarks
+at phrust.dev.

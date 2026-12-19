@@ -39,6 +39,7 @@ function homepageMarkdown(): string
 {
     return '# Phrust '.VERSION."\n\nA Rust HTTP/1.1 server with embedded PHP. Start with a fresh PHP request cycle. "
         ."Persistent workers need application state cleanup between requests. A warm parent can also fork a child per request.\n\n"
+        .markdownVideo('overview')
         ."## Install on Linux x86-64\n\nIncludes PHP 8.5.13 ZTS. Requires glibc 2.35 or later and libgcc. Run the final two commands in your project.\n\n"
         ."```sh\n".INSTALL."\n".CLI_START."\n```\n\n"
         ."[Quick start](".ORIGIN."/docs.md) · [Test an application](".ORIGIN."/testing.md) · [Source](".REPO.")\n\n"

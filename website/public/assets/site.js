@@ -6,6 +6,38 @@ const normalClick = (event) =>
     !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0;
 root.classList.add('enhanced');
 
+const overview = one('#overview-player');
+if (overview?.showModal) {
+    const video = overview.querySelector('video');
+    const trigger = one('#overview');
+    trigger.setAttribute('aria-haspopup', 'dialog');
+    trigger.addEventListener('click', (event) => {
+        if (!normalClick(event)) return;
+        event.preventDefault();
+        overview.showModal();
+        // Native controls remain available if the browser blocks immediate playback.
+        video.play().catch(() => {});
+    });
+    overview.querySelector('button').addEventListener('click', () => overview.close());
+    overview.addEventListener('click', (event) => {
+        if (event.target === overview) overview.close();
+    });
+    overview.addEventListener('close', () => video.pause());
+}
+
+all('.video-preview').forEach(preview => {
+    const video = preview.querySelector('video');
+    const play = preview.querySelector('button');
+    video.controls = false;
+    play.hidden = false;
+    play.addEventListener('click', () => {
+        play.hidden = true;
+        video.controls = true;
+        video.focus({ preventScroll: true });
+        video.play().catch(() => notify('Playback unavailable. Try Open MP4.'));
+    });
+});
+
 one('.theme-toggle').addEventListener('click', () => {
     root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
     try {
@@ -158,6 +190,7 @@ async function findPages() {
     }
 }
 function openSearch() {
+    if (overview?.open) overview.close();
     setMenu(false);
     dialog.showModal();
     field.focus();

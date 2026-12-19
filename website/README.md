@@ -80,6 +80,28 @@ Publish the version directory from `target/website-release/` under
 `public/install.sh`. Keep published archives immutable. Check the CLI and
 extension versions in a clean Linux environment with no PHP installed.
 
+## Explainer videos
+
+The homepage overview and [worker isolation demo](https://phrust.dev/docs/workers#process-isolation)
+use the original portrait H.264/AAC MP4s. The players request video only on
+play. Local previews also stream the MP4s from phrust.dev. Caddy serves byte
+ranges directly from `/srv/phrust.dev/downloads/videos/` via `/releases/videos/`.
+Keep those files across site deployments. For a replacement, append the first
+12 hex digits of its SHA-256 digest to the new filename, publish it there
+and update `VIDEOS` in `src/ui.php`. Published URLs are cached for a year.
+
+The website package includes PNG posters in `public/assets/videos/` and
+English WebVTT tracks in `data/videos/`. The two routes in `src/site.php`
+serve the captions as `text/vtt`. Update the expected durations and cue counts
+in the tests when replacing a video. With Playwright and Google Chrome
+installed, run the online playback check against either the preview or the
+live site.
+
+```sh
+node website/tests/videos.cjs http://127.0.0.1:8197
+node website/tests/videos.cjs https://phrust.dev
+```
+
 ## Content
 
 - `src/site.php` routes requests. `public/index.php` and `worker.php` share

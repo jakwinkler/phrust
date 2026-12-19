@@ -1,0 +1,89 @@
+WEBVTT
+
+1
+00:00:00.140 --> 00:00:03.749
+Why boot your whole PHP app
+for every single request?
+
+2
+00:00:04.090 --> 00:00:05.390
+Meet Phrust.
+
+3
+00:00:05.400 --> 00:00:10.054
+It’s an open source web server
+written in Rust, with PHP built in.
+
+4
+00:00:10.190 --> 00:00:13.810
+By default, each request
+gets a fresh PHP cycle.
+
+5
+00:00:13.820 --> 00:00:17.813
+Your framework starts up, handles
+the request, then shuts down.
+
+6
+00:00:18.120 --> 00:00:21.857
+With worker mode, your framework
+boots just once per worker.
+
+7
+00:00:21.920 --> 00:00:24.761
+The next request can skip
+that startup work.
+
+8
+00:00:25.220 --> 00:00:27.357
+There’s one important trade-off.
+
+9
+00:00:27.490 --> 00:00:31.696
+Your code has to clear user data
+from the worker between requests.
+
+10
+00:00:32.080 --> 00:00:35.433
+Here’s how Phrust tests that
+in Symfony and Laravel.
+
+11
+00:00:35.490 --> 00:00:36.970
+Alice signs in.
+
+12
+00:00:36.980 --> 00:00:38.470
+Bob signs in.
+
+13
+00:00:38.480 --> 00:00:41.740
+Then a guest asks the very same worker,
+“Who am I?”
+
+14
+00:00:41.750 --> 00:00:43.311
+The answer should be…
+
+15
+00:00:43.340 --> 00:00:44.623
+Anonymous.
+
+16
+00:00:45.150 --> 00:00:47.710
+Want a separate process
+for each request?
+
+17
+00:00:47.720 --> 00:00:51.755
+Phrust can also fork a new child
+from an app that’s already running.
+
+18
+00:00:52.100 --> 00:00:53.830
+Try Phrust on Linux.
+
+19
+00:00:53.840 --> 00:00:57.513
+Find the setup guide and benchmarks
+at phrust.dev.

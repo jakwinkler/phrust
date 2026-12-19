@@ -4,6 +4,18 @@
     <?php foreach ($blocks as $block): ?>
       <?php if (is_string($block)): ?>
         <p><?= prose($block) ?></p>
+      <?php elseif ($block[0] === 'Video'): ?>
+        <figure class="guide-video">
+          <div class="video-preview">
+            <?= videoPlayer($block[1]) ?>
+            <button type="button" hidden aria-label="Play <?= h(VIDEOS[$block[1]]['title']) ?>"><?= icon('play', 56) ?></button>
+          </div>
+          <figcaption>
+            <div class="eyebrow">Video · <?= VIDEOS[$block[1]]['duration'] ?></div>
+            <p><?= prose($block[2]) ?></p>
+            <?= plainLink(VIDEOS[$block[1]]['url'], 'Open MP4', 'up') ?>
+          </figcaption>
+        </figure>
       <?php elseif ($block[0] === 'Table'): ?>
         <?php $rows = $block[1]; $headings = array_shift($rows); ?>
         <table class="comparison-table">

@@ -9,11 +9,19 @@
         <a class="button" href="/benchmarks"><?= icon('chart',19) ?> Benchmarks</a>
       </div>
     </div>
-    <div class="hero-art">
-      <img src="/assets/mascot.svg" width="174" height="124" fetchpriority="high" alt="Pixel art of an orange crab perched on two servers">
-    </div>
+    <a class="hero-art" id="overview" href="<?= h(VIDEOS['overview']['url']) ?>">
+      <img src="/assets/mascot.svg" width="174" height="124" fetchpriority="high" alt="">
+      <span class="watch"><?= icon('play', 16) ?> Watch how it works <span><?= VIDEOS['overview']['duration'] ?></span></span>
+    </a>
   </div>
 </section>
+<dialog id="overview-player" aria-labelledby="overview-title">
+  <div class="player-bar">
+    <strong id="overview-title"><?= h(VIDEOS['overview']['title']) ?></strong>
+    <button type="button" aria-label="Close video"><?= icon('close', 22) ?></button>
+  </div>
+  <?= videoPlayer('overview') ?>
+</dialog>
 <section class="wrap dashboard" aria-label="Try Phrust">
   <div class="bench-preview">
     <div class="section-top">

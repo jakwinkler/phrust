@@ -29,7 +29,7 @@
   <link rel="alternate" type="<?= $alternate === '/llms.txt' ? 'text/plain' : 'text/markdown' ?>" href="<?= h($alternate) ?>">
   <link rel="preload" href="/assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
   <script>try { document.documentElement.dataset.theme = localStorage.getItem('phrust-theme') || 'light' } catch {}</script>
-  <link rel="stylesheet" href="/assets/site.css?v=<?= VERSION ?>-9">
+  <link rel="stylesheet" href="/assets/site.css?v=<?= VERSION ?>-10">
   <?php if ($path === '/docs/1.1.0'): ?>
     <link rel="stylesheet" href="/assets/preview.css?v=1">
   <?php elseif ($path === '/benchmarks/modes'): ?>
@@ -38,7 +38,7 @@
     <link rel="stylesheet" href="/assets/activity.css?v=1">
     <script src="/assets/activity.js?v=1" defer></script>
   <?php endif ?>
-  <script src="/assets/site.js?v=<?= VERSION ?>-4" defer></script>
+  <script src="/assets/site.js?v=<?= VERSION ?>-5" defer></script>
   <script src="/assets/webmcp.js?v=1" defer></script>
 </head>
 <body>

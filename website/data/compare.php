@@ -106,6 +106,7 @@ SH],
         ],
     ],
     'links' => [
+        '/docs/workers#process-isolation'=>'Watch process isolation in action',
         '/docs/1.1.0#configuration'=>'Configure per-route isolation in the 1.1 preview',
         '/activity'=>'Compare GitHub activity',
         '/benchmarks'=>'Explore all 20 benchmark runs',

@@ -167,6 +167,10 @@ function respond(): void
         return;
     }
     switch ($path) {
+        case '/videos/overview.en.vtt':
+        case '/videos/isolation.en.vtt':
+            asText(file_get_contents(ROOT.'/data'.$path), 'text/vtt');
+            return;
         case '/llms.txt':
         case '/llms-full.txt':
             asText(agentIndex($guides, $path === '/llms-full.txt'));

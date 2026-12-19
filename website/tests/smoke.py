@@ -46,6 +46,7 @@ class Page(HTMLParser):
     def __init__(self, path):
         super().__init__()
         self.links, self.ids, self.assets = [], set(), set()
+        self.videos, self.captions = [], []
         self.body = get(path).decode()
         self.feed(self.body)
         assert '<h1>' in self.body and '</html>' in self.body, path
@@ -61,6 +62,14 @@ class Page(HTMLParser):
             assert 'async' in info
         elif tag in ('img', 'script') and 'src' in info:
             self.assets.add(info['src'])
+        elif tag == 'video':
+            assert 'controls' in info and 'playsinline' in info and 'autoplay' not in info
+            assert info['preload'] == 'none' and info['aria-label']
+            self.assets.add(info['poster'])
+            self.videos.append(info['src'])
+        elif tag == 'track':
+            assert info['kind'] == 'captions' and info['srclang'] == 'en'
+            self.captions.append(info['src'])
         if tag == 'link' and info.get('rel') in ('stylesheet', 'preload', 'icon'):
             self.assets.add(info['href'])
 
@@ -127,6 +136,7 @@ def check_pages():
     assert 'https://github.com/jakwinkler/phrust' in pages['/'].links
     assert {'#resources', '/docs/configuration'} <= set(pages['/'].links)
     assert '/compare' in pages['/benchmarks'].links
+    assert '/docs/workers#process-isolation' in pages['/compare'].links
     for location in ('/', '/benchmarks', '/testing', '/docs/amphp'):
         assert '/benchmarks/modes' in pages[location].links
     docs = 'https://github.com/jakwinkler/phrust/blob/HEAD/docs/'
@@ -155,6 +165,14 @@ def check_pages():
         assert content.startswith(b'---\nagent:\n') and b'/.well-known/search?q={query}' in content, md
         body = content.split(b'\n---\n\n', 1)[1]
         assert body.startswith(b'# ') and (url == '/' or body in full), md
+        if url in ('/', '/docs/workers'):
+            page = pages[url]
+            assert len(page.videos) == len(page.captions) == 1
+            video, captions = page.videos[0], page.captions[0]
+            assert video.startswith(ORIGIN + '/releases/videos/') and video.endswith('.mp4')
+            assert video in page.links and video.encode() in body and (ORIGIN + captions).encode() in body
+            track = get(captions, 'text/vtt')
+            assert track.startswith(b'WEBVTT\n\n') and track.count(b' --> ') == (19 if url == '/' else 26)
         if url == PREVIEW:
             check_preview(pages, body.decode())
         elif url == '/compare':
@@ -163,6 +181,9 @@ def check_pages():
     for path, page in pages.items():
         assets.update(page.assets)
         for link in page.links:
+            if link in page.videos:
+                # MP4s live on the download server. The online Chrome check plays them.
+                continue
             target = urlsplit(urljoin(ORIGIN + path, link))
             if target.hostname != urlsplit(ORIGIN).hostname:
                 continue
