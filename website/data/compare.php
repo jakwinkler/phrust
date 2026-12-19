@@ -14,7 +14,25 @@ foreach ($measurements['routes'] as $route) {
 
 return [
     'title' => 'Phrust vs FrankenPHP',
-    'lead' => 'Both servers create the PHP handler once per worker. On each request the runtime calls it with fresh request data. Only the name of the loop function changes in this example.',
+    'lead' => 'Both servers can keep a PHP application warm. The Phrust 1.1 preview lets you reuse workers for the catalog and give every checkout request a fresh operating-system process on the same HTTP listener.',
+    'differences' => [
+        'title' => 'What makes Phrust different',
+        'table' => [
+            ['Capability', 'FrankenPHP', 'Phrust 1.1'],
+            ['Persistent PHP workers', '✅', '✅'],
+            ['Application reset between requests', '✅', '✅'],
+            ['Worker recycling', '✅', '✅'],
+            ['URL-based worker selection', '✅', '✅'],
+            ['Fresh OS process per request', '❌', '✅'],
+            ['Independent PHP process crash containment', '❌', '✅'],
+            ['Mix resident workers and single-use processes on one listener', '❌', '✅'],
+        ],
+        'scope' => 'The last three rows compare built-in execution capabilities, without external process managers. Phrust provides these capabilities through process pools. In its optional in-process mode, PHP threads share the server process.',
+        'notes' => [
+            'FrankenPHP’s `max_requests 1` recycles a PHP thread inside the server process. With Phrust’s `single-use` policy, each child handles at most one PHP request and then exits. The next request gets a different child, even on the same HTTP connection.',
+            'Both servers support application resets. Your framework or worker code must clear any request-specific state it keeps in long-lived services.',
+        ],
+    ],
     'workers' => [
         'Phrust' => [
             'code' => rtrim(file_get_contents(__DIR__.'/worker-comparison/phrust/index.php')),
@@ -35,6 +53,7 @@ return [
     'sections' => [
         'processes' => [
             'Process isolation',
+            'For each configuration, we called `getmypid()` over 32 requests on one persistent connection, pausing 30 ms between requests. With `max_requests 1`, FrankenPHP 1.12.7 (PHP 8.5.9) returned one process ID per run in both classic and worker modes. Phrust 1.1.0-dev (PHP 8.5.13) returned 32 distinct IDs with one `single-use` slot. This check measured process identity only.',
             'If a PHP extension crashes in a Phrust worker process, that request fails. The supervisor replaces the child while its siblings keep serving. A native crash on a PHP thread can stop the whole server. Your handler can catch ordinary PHP exceptions in either model.',
             ['Table', [
                 ['Decision', 'Phrust', 'FrankenPHP'],
@@ -87,12 +106,14 @@ SH],
         ],
     ],
     'links' => [
+        '/docs/1.1.0#configuration'=>'Configure per-route isolation in the 1.1 preview',
         '/activity'=>'Compare GitHub activity',
         '/benchmarks'=>'Explore all 20 benchmark runs',
         '/docs/modes'=>'Choose a Phrust execution mode',
         '/docs/storage'=>'Configure session storage',
         REPO.'/blob/HEAD/crates/phrust-sys/src/shim.c'=>'Phrust session cleanup',
         REPO.'/blob/HEAD/crates/phrust-sys/tests/sessions.rs'=>'Phrust session regression test',
+        'https://frankenphp.dev/docs/config/'=>'FrankenPHP path matching and thread recycling',
         'https://frankenphp.dev/docs/internals/'=>'FrankenPHP thread architecture',
         'https://frankenphp.dev/docs/worker/'=>'FrankenPHP worker lifecycle',
         'https://github.com/php/frankenphp/blob/v1.12.7/frankenphp.c#L450-L519'=>'FrankenPHP 1.12.7 session cleanup',

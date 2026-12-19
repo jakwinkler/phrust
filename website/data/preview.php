@@ -135,6 +135,7 @@ SH],
         ],
     ],
     'links' => [
+        '/compare#differences' => 'What makes Phrust different from FrankenPHP',
         '/docs' => 'Install the stable version',
         '/docs/workers' => 'Write a PHP worker',
         '/docs/storage' => 'Share sessions across workers',

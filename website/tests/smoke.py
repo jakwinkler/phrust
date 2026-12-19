@@ -72,6 +72,7 @@ def check_preview(pages, markdown):
         assert link and ' '.join(re.sub(r'<[^>]+>', ' ', link[1]).split()) == '1.1.0 Preview', path
     page = pages[PREVIEW]
     assert PREVIEW + '.md' in page.links
+    assert '/compare#differences' in page.links and ORIGIN + '/compare#differences' in markdown
     article = page.body.partition('<article')[2].partition('</article>')[0]
     for term in ('1.1.0-dev', 'single-use', '[[pool.route]]', '/checkout', '35.6 MiB'):
         assert term in article and term in markdown, term
@@ -82,6 +83,28 @@ def check_preview(pages, markdown):
     assert (catalog['mode'], catalog['children'], catalog['methods']) == ('worker', 20, ['GET', 'HEAD'])
     assert (checkout['mode'], checkout['children']) == ('single-use', 4)
     assert {next(iter(match)) for match in checkout['matches']} == {'prefix', 'glob', 'regex', 'exact'}
+
+
+def check_differences(page, markdown):
+    heading = 'What makes Phrust different'
+    capabilities = [
+        'Persistent PHP workers', 'Application reset between requests', 'Worker recycling',
+        'URL-based worker selection', 'Fresh OS process per request',
+        'Independent PHP process crash containment',
+        'Mix resident workers and single-use processes on one listener',
+    ]
+    assert 'differences' in page.ids
+    html = page.body.partition('id="differences"')[2].partition('</section>')[0]
+    html = ' '.join(re.sub(r'<[^>]+>', ' ', html).split())
+    section = markdown.partition('## ' + heading)[2].partition('\n## ')[0]
+    assert heading in html
+    for term in (capabilities[0], capabilities[-1], 'without external process managers',
+                 'max_requests 1', 'single-use'):
+        assert term in html and term in section, term
+    table = [line for line in section.splitlines() if line.startswith('|')]
+    assert table and table[0] == '| Capability | FrankenPHP | Phrust 1.1 |'
+    assert table[2:] == [f"| {name} | {'✅' if i < 4 else '❌'} | ✅ |"
+                         for i, name in enumerate(capabilities)]
 
 
 def check_pages():
@@ -134,6 +157,8 @@ def check_pages():
         assert body.startswith(b'# ') and (url == '/' or body in full), md
         if url == PREVIEW:
             check_preview(pages, body.decode())
+        elif url == '/compare':
+            check_differences(pages[url], body.decode())
     assets = set()
     for path, page in pages.items():
         assets.update(page.assets)

@@ -109,6 +109,12 @@ const { chromium } = require('playwright'),
         await click('.mobile-menu');
         await click('#navigation a[href="/compare"]');
         assert.match(await text('h1'), /Phrust vs FrankenPHP/);
+        const differences = page.locator('#differences tbody tr');
+        assert.equal(await differences.count(), 7);
+        for (let i = 0; i < 7; i++) {
+            assert.deepEqual(await differences.nth(i).getByRole('img').evaluateAll(
+                icons => icons.map(icon => icon.getAttribute('aria-label'))), [i < 4 ? 'Yes' : 'No', 'Yes']);
+        }
         const workers = page.locator('#worker-code .snippet');
         assert.equal(await workers.count(), 2);
         for (const [i, server] of ['phrust', 'frankenphp'].entries()) {

@@ -237,7 +237,22 @@ tbody tr:hover {background:var(--soft)}
 .feature-page {max-width:1060px;padding:60px 0 84px}
 .feature-page h1 {letter-spacing:-.055em;font-weight:735}
 .feature-page>.lead {max-width:74ch}
-#worker-code,#gallery {margin-top:42px}
+#differences,#worker-code,#gallery {margin-top:42px}
+#differences .section-top {flex-wrap:wrap}
+#differences table {margin:20px 0 16px;table-layout:fixed;text-align:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--paper)}
+#differences th {padding:11px 16px;font-size:15px;line-height:1.4}
+#differences th:first-child {width:56%;text-align:left}
+#differences thead th:last-child {color:var(--link)}
+#differences tbody th {font-weight:500;border-top:1px solid var(--line)}
+#differences tbody tr:nth-last-child(-n+3) {background:color-mix(in srgb,var(--accent) 6%,var(--paper))}
+#differences tbody tr:nth-last-child(-n+3) th {font-weight:640}
+#differences .icon:is(.i-check,.i-close) {stroke-width:3}
+#differences .i-check {color:#13804c}
+#differences .i-close {color:#c23929}
+[data-theme=dark] #differences .i-check {color:#6bd9a3}
+[data-theme=dark] #differences .i-close {color:#ff8577}
+#differences p {margin-top:12px;max-width:90ch}
+#differences code {font-size:.9em;color:var(--ink)}
 #worker-code .section-top,.visit-test {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
 .worker-code-grid,.gallery-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:22px}
 .worker-code-grid p {margin-top:14px;font-size:16px}
@@ -338,6 +353,10 @@ tbody tr:hover {background:var(--soft)}
   .worker span,.process>span {font-size:11px}
 }
 @media(max-width:620px) {
+  #differences th {padding:10px 8px;font-size:14px}
+  #differences th:first-child {width:45%}
+  #differences thead th {font-size:clamp(11px,3.55vw,14px);padding-inline:2px}
+  #differences thead th:first-child {padding-left:8px}
   .comparison-table,.comparison-table tbody,.comparison-table tr {display:block}
   .comparison-table thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
   .comparison-table tbody th:first-child {width:100%;display:block;background:var(--soft);padding:9px 14px}

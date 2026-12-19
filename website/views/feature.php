@@ -63,12 +63,14 @@
   <?php else: ?>
     <h1><?= h($guide['title']) ?></h1>
     <p class="lead"><?= h($guide['lead']) ?></p>
+    <?php require ROOT.'/views/differences.php' ?>
     <?php require ROOT.'/views/worker-code.php' ?>
     <?php require ROOT.'/views/isolation.php' ?>
   <?php endif ?>
   <div class="feature-body">
     <nav aria-label="On this page">
       <div class="group-title">On this page</div>
+      <?php if (isset($guide['differences'])): ?><a href="#differences"><?= h($guide['differences']['title']) ?></a><?php endif ?>
       <?php if (isset($guide['workers'])): ?><a href="#worker-code">PHP worker code</a><?php endif ?>
       <?php foreach ($guide['sections'] as $id=>$blocks): ?>
         <a href="#<?= h($id) ?>"><?= h($blocks[0]) ?></a>

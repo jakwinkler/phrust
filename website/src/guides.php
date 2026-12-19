@@ -31,10 +31,27 @@ function prose(string $text): string
     return preg_replace('/\x60([^\x60]+)\x60/', '<code>$1</code>', h($text));
 }
 
+function markdownTable(array $rows): string
+{
+    $text = '';
+    foreach ($rows as $i=>$row) {
+        $text .= '| '.implode(' | ', str_replace('|', '\\|', $row))." |\n";
+        if ($i === 0) {
+            $text .= '|'.str_repeat(' --- |', count($row))."\n";
+        }
+    }
+    return $text."\n";
+}
+
 function markdown(array $page): string
 {
     $label = isset($page['label']) ? ' ('.$page['label'].')' : '';
     $text = '# '.$page['title'].$label."\n\n".$page['lead']."\n\n";
+    if (isset($page['differences'])) {
+        $diff = $page['differences'];
+        $text .= "## {$diff['title']}\n\n".markdownTable($diff['table']);
+        $text .= $diff['scope']."\n\n".implode("\n\n", $diff['notes'])."\n\n";
+    }
     if (isset($page['workers'])) {
         $text .= "## One PHP handler, two servers\n\n";
         foreach ($page['workers'] as $name=>$example) {
@@ -57,13 +74,7 @@ function markdown(array $page): string
             if (is_string($block)) {
                 $text .= $block."\n\n";
             } elseif ($block[0] === 'Table') {
-                foreach ($block[1] as $i=>$row) {
-                    $text .= '| '.implode(' | ', str_replace('|', '\\|', $row))." |\n";
-                    if ($i === 0) {
-                        $text .= '|'.str_repeat(' --- |', count($row))."\n";
-                    }
-                }
-                $text .= "\n";
+                $text .= markdownTable($block[1]);
             } else {
                 [$language, $code] = $block;
                 $tag = match ($language) {
