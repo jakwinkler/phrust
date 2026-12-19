@@ -20,6 +20,7 @@ from agents import check_agents
 BASE = (sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8197').rstrip('/')
 ORIGIN = 'https://phrust.dev'
 PREVIEW = '/docs/1.1.0'
+VIDEO_CUES = {'/': 19, '/docs/workers': 26, PREVIEW: 23}
 GTM = 'https://www.googletagmanager.com/gtm.js?id=GTM-PMV7S4MV'
 USER_AGENT = 'Phrust-Site-Checks (+https://github.com/jakwinkler/phrust)'
 
@@ -80,6 +81,7 @@ def check_preview(pages, markdown):
         link = re.search(fr'<a\b[^>]*\bhref="{re.escape(PREVIEW)}"[^>]*>(.*?)</a>', header, re.S)
         assert link and ' '.join(re.sub(r'<[^>]+>', ' ', link[1]).split()) == '1.1.0 Preview', path
     page = pages[PREVIEW]
+    assert 'single-use-video' in page.ids and page.captions == ['/videos/single-use.en.vtt']
     assert PREVIEW + '.md' in page.links
     assert '/compare#differences' in page.links and ORIGIN + '/compare#differences' in markdown
     article = page.body.partition('<article')[2].partition('</article>')[0]
@@ -165,14 +167,14 @@ def check_pages():
         assert content.startswith(b'---\nagent:\n') and b'/.well-known/search?q={query}' in content, md
         body = content.split(b'\n---\n\n', 1)[1]
         assert body.startswith(b'# ') and (url == '/' or body in full), md
-        if url in ('/', '/docs/workers'):
+        if url in VIDEO_CUES:
             page = pages[url]
             assert len(page.videos) == len(page.captions) == 1
             video, captions = page.videos[0], page.captions[0]
             assert video.startswith(ORIGIN + '/releases/videos/') and video.endswith('.mp4')
             assert video in page.links and video.encode() in body and (ORIGIN + captions).encode() in body
             track = get(captions, 'text/vtt')
-            assert track.startswith(b'WEBVTT\n\n') and track.count(b' --> ') == (19 if url == '/' else 26)
+            assert track.startswith(b'WEBVTT\n\n') and track.count(b' --> ') == VIDEO_CUES[url]
         if url == PREVIEW:
             check_preview(pages, body.decode())
         elif url == '/compare':

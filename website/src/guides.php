@@ -53,6 +53,10 @@ function markdown(array $page): string
 {
     $label = isset($page['label']) ? ' ('.$page['label'].')' : '';
     $text = '# '.$page['title'].$label."\n\n".$page['lead']."\n\n";
+    if (isset($page['intro_video'])) {
+        $intro = $page['intro_video'];
+        $text .= $intro['summary']."\n\n".markdownVideo($intro['key']);
+    }
     if (isset($page['differences'])) {
         $diff = $page['differences'];
         $text .= "## {$diff['title']}\n\n".markdownTable($diff['table']);

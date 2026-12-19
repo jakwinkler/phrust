@@ -1,5 +1,11 @@
 .preview-page {padding-top:46px}
-.preview-page>.lead {max-width:68ch}
+.preview-intro {display:grid;grid-template-columns:1fr clamp(260px,26vw,320px);gap:8%;align-items:center;margin-bottom:44px}
+.preview-intro p {max-width:62ch}
+.preview-intro h2 {font-size:clamp(23px,2.4vw,31px);margin-bottom:10px}
+.preview-intro h2 a:hover {color:var(--link)}
+.preview-intro figure {margin:0}
+.preview-intro figcaption {display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.preview-intro .inline-link {font-size:14px}
 .version-note,.version-note span,.version-note a,.preview-jumps,.pool-title {display:flex;align-items:center}
 .version-note {margin:20px 0 42px;gap:14px 20px;flex-wrap:wrap;font-size:14px}
 .version-note span,.version-note a {gap:7px}
@@ -54,6 +60,8 @@
 }
 @media(max-width:860px) {
   .preview-page {max-width:680px}
+  .preview-intro {grid-template-columns:1fr;gap:22px}
+  .preview-intro figure {width:min(100%,350px);justify-self:center}
   .route-grid {display:flex;flex-direction:column}
   .route-result {order:1;border:0;border-top:1px solid var(--line);padding:24px}
   .route-grid label {min-height:46px;padding:10px 16px}

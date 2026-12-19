@@ -169,6 +169,7 @@ function respond(): void
     switch ($path) {
         case '/videos/overview.en.vtt':
         case '/videos/isolation.en.vtt':
+        case '/videos/single-use.en.vtt':
             asText(file_get_contents(ROOT.'/data'.$path), 'text/vtt');
             return;
         case '/llms.txt':

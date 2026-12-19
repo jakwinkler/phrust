@@ -1,0 +1,109 @@
+WEBVTT
+
+1
+00:00:00.090 --> 00:00:03.920
+One shopping cart.
+Twenty-four PHP processes.
+
+2
+00:00:03.930 --> 00:00:05.789
+Will the shoes still be there?
+
+3
+00:00:06.100 --> 00:00:09.830
+Meet single-use mode
+in the Phrust 1.1 preview.
+
+4
+00:00:09.840 --> 00:00:12.489
+You choose where to use it,
+route by route.
+
+5
+00:00:12.570 --> 00:00:14.460
+Let’s browse the catalog.
+
+6
+00:00:14.470 --> 00:00:19.252
+First shoes, then hats.
+One PHP worker handles both requests.
+
+7
+00:00:19.620 --> 00:00:23.698
+At checkout, we want full process
+isolation between requests.
+
+8
+00:00:23.910 --> 00:00:25.684
+Watch the process number.
+
+9
+00:00:26.030 --> 00:00:30.150
+Open checkout. Process 17
+responds, then exits.
+
+10
+00:00:30.160 --> 00:00:33.982
+Send the address.
+Process 20 takes over, then exits.
+
+11
+00:00:34.000 --> 00:00:37.417
+Confirm the order.
+Process 21 does the same.
+
+12
+00:00:37.660 --> 00:00:41.450
+Each process takes its private memory
+with it when it exits.
+
+13
+00:00:41.460 --> 00:00:44.898
+The trade-off? Starting the app again
+takes extra time.
+
+14
+00:00:45.050 --> 00:00:46.640
+So, where are the shoes?
+
+15
+00:00:46.650 --> 00:00:50.050
+Still in the cart.
+The app saved it in the session store.
+
+16
+00:00:50.060 --> 00:00:54.842
+In our local test, we sent 24 checkout
+requests over one connection.
+
+17
+00:00:54.880 --> 00:01:00.238
+We verified all 24 processes exited.
+The cart survived every time.
+
+18
+00:01:00.610 --> 00:01:03.070
+Where did we configure
+these routing rules?
+
+19
+00:01:03.080 --> 00:01:04.662
+Only in Phrust.
+
+20
+00:01:04.800 --> 00:01:07.350
+Even on the same path, a read
+can reuse a worker,
+
+21
+00:01:07.360 --> 00:01:10.350
+while a write gets a fresh process.
+
+22
+00:01:10.600 --> 00:01:15.120
+Choose the routes that need isolation,
+from checkout to admin updates.
+
+23
+00:01:15.130 --> 00:01:17.715
+Explore the preview at phrust.dev.

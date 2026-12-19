@@ -1,7 +1,26 @@
-<div class="version-note">
-  <span><?= icon('flask',16) ?> 1.1.0-dev</span>
-  <a href="/docs">Stable installer · <?= h(INSTALL_VERSION) ?> <?= icon('arrow',15) ?></a>
-</div>
+<?php
+$intro = $guide['intro_video'];
+$video = VIDEOS[$intro['key']];
+?>
+<header class="preview-intro">
+  <div>
+    <h1><?= h($guide['title']) ?></h1>
+    <p class="lead"><?= h($guide['lead']) ?></p>
+    <div class="version-note">
+      <span><?= icon('flask',16) ?> 1.1.0-dev</span>
+      <a href="/docs">Stable installer · <?= h(INSTALL_VERSION) ?> <?= icon('arrow',15) ?></a>
+    </div>
+    <h2><a href="#single-use-video"><?= h($video['title']) ?></a></h2>
+    <p><?= h($intro['summary']) ?></p>
+  </div>
+  <figure id="single-use-video">
+    <?= videoPreview($intro['key']) ?>
+    <figcaption>
+      <span class="eyebrow">Video · <?= h($video['duration']) ?></span>
+      <?= plainLink($video['url'], 'Open MP4', 'up') ?>
+    </figcaption>
+  </figure>
+</header>
 <fieldset class="route-picker">
   <legend>Which pool handles the request?</legend>
   <p>Choose an example to trace two requests through the <a href="#configuration">32-slot configuration</a>.</p>

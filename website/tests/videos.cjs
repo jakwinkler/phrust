@@ -6,7 +6,11 @@ const assert = require('node:assert/strict');
     const base = process.argv[2] || 'http://127.0.0.1:8197';
     const browser = await chromium.launch({ channel: 'chrome' });
     try {
-        for (const [path, duration, cues] of [['/', 58, 19], ['/docs/workers#process-isolation', 80, 26]]) {
+        for (const [path, duration, cues] of [
+            ['/', 58, 19],
+            ['/docs/workers#process-isolation', 80, 26],
+            ['/docs/1.1.0#single-use-video', 78, 23],
+        ]) {
             const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
             page.setDefaultTimeout(15000);
             await page.route('https://www.googletagmanager.com/**', route => route.abort());

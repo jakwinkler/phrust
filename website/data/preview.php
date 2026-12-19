@@ -4,6 +4,10 @@ return [
     'title' => 'Phrust 1.1.0',
     'label' => 'Preview',
     'lead' => 'Keep the catalog warm and give each checkout request a fresh PHP process. In the 1.1.0 preview, the URL and HTTP method decide which pool serves a request.',
+    'intro_video' => [
+        'key' => 'single-use',
+        'summary' => 'In this local demo, 24 checkout requests share one connection. Each PHP process exits after one request. The cart survives because the app saves it in a shared session store.',
+    ],
     'pools' => [
         'Catalog' => [20, 'worker'],
         'Checkout' => [4, 'single-use'],

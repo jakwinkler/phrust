@@ -227,6 +227,8 @@ const { chromium } = require('playwright'),
         assert.equal(await nojs.locator('[data-mode]').count(), 6);
         assert.match(await nojs.locator('.mode-title').innerText(), /AMPHP experimental/);
         await nojs.click('#navigation a[href="/docs/1.1.0"]');
+        assert(await nojs.locator('#single-use-video video[controls]').isVisible());
+        assert(await nojs.locator('#single-use-video button').isHidden());
         await nojs.click('label[for="route-3"]');
         assert.match(await nojs.locator('.route-result:visible').innerText(), /wildcard/);
         await nojs.click('.preview-jumps a[href="#plans"]');

@@ -82,7 +82,8 @@ extension versions in a clean Linux environment with no PHP installed.
 
 ## Explainer videos
 
-The homepage overview and [worker isolation demo](https://phrust.dev/docs/workers#process-isolation)
+The homepage overview, [worker isolation demo](https://phrust.dev/docs/workers#process-isolation)
+and [1.1.0 single-use demo](https://phrust.dev/docs/1.1.0#single-use-video)
 use the original portrait H.264/AAC MP4s. The players request video only on
 play. Local previews also stream the MP4s from phrust.dev. Caddy serves byte
 ranges directly from `/srv/phrust.dev/downloads/videos/` via `/releases/videos/`.
@@ -91,7 +92,7 @@ Keep those files across site deployments. For a replacement, append the first
 and update `VIDEOS` in `src/ui.php`. Published URLs are cached for a year.
 
 The website package includes PNG posters in `public/assets/videos/` and
-English WebVTT tracks in `data/videos/`. The two routes in `src/site.php`
+English WebVTT tracks in `data/videos/`. The routes in `src/site.php`
 serve the captions as `text/vtt`. Update the expected durations and cue counts
 in the tests when replacing a video. With Playwright and Google Chrome
 installed, run the online playback check against either the preview or the

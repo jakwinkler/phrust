@@ -31,7 +31,7 @@
   <script>try { document.documentElement.dataset.theme = localStorage.getItem('phrust-theme') || 'light' } catch {}</script>
   <link rel="stylesheet" href="/assets/site.css?v=<?= VERSION ?>-10">
   <?php if ($path === '/docs/1.1.0'): ?>
-    <link rel="stylesheet" href="/assets/preview.css?v=1">
+    <link rel="stylesheet" href="/assets/preview.css?v=2">
   <?php elseif ($path === '/benchmarks/modes'): ?>
     <link rel="stylesheet" href="/assets/modes.css?v=1">
   <?php elseif ($view === 'activity'): ?>

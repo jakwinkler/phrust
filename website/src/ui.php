@@ -18,6 +18,10 @@ const VIDEOS = [
         'title' => 'Process isolation for PHP workers', 'duration' => '1:20',
         'url' => ORIGIN.'/releases/videos/phrust-process-isolation-fd2a99619350.mp4',
     ],
+    'single-use' => [
+        'title' => 'One cart, 24 PHP processes', 'duration' => '1:18',
+        'url' => ORIGIN.'/releases/videos/phrust-1.1.0-single-use-0f606a434ab4.mp4',
+    ],
 ];
 
 function videoPlayer(string $key): string
@@ -27,6 +31,12 @@ function videoPlayer(string $key): string
         .' poster="/assets/videos/'.$key.'.png" src="'.h($video['url']).'">'
         .'<track kind="captions" label="English" srclang="en" src="/videos/'.$key.'.en.vtt">'
         .'<a href="'.h($video['url']).'">Watch '.h($video['title']).' (MP4)</a></video>';
+}
+
+function videoPreview(string $key): string
+{
+    return '<div class="video-preview">'.videoPlayer($key)
+        .'<button type="button" hidden aria-label="Play '.h(VIDEOS[$key]['title']).'">'.icon('play', 56).'</button></div>';
 }
 
 function h(string $value): string

@@ -21,8 +21,6 @@
     </div>
   </div>
   <?php if ($path === '/docs/1.1.0'): ?>
-    <h1><?= h($guide['title']) ?></h1>
-    <p class="lead"><?= h($guide['lead']) ?></p>
     <?php require ROOT.'/views/preview.php' ?>
   <?php elseif ($path === '/about'): ?>
     <header class="author">
