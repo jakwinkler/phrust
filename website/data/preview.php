@@ -3,7 +3,7 @@
 return [
     'title' => 'Phrust 1.1.0',
     'label' => 'Preview',
-    'lead' => 'Keep the catalog warm and give each checkout request a fresh PHP process. In the 1.1.0 preview, the URL and HTTP method decide which pool serves a request.',
+    'lead' => 'Keep catalog browsing fast with warm PHP workers for GET and HEAD. Give every POST a fresh PHP process, even on the same URL and connection.',
     'intro_video' => [
         'key' => 'single-use',
         'summary' => 'In this local demo, 24 checkout requests share one connection. Each PHP process exits after one request. The cart survives because the app saves it in a shared session store.',
@@ -13,10 +13,12 @@ return [
         'Checkout' => [4, 'single-use'],
         'Default' => [8, 'single-use'],
     ],
+    'method_title' => 'HTTP method isolation',
+    'method_summary' => 'Set `methods = ["GET", "HEAD"]` on the catalog worker and use a `single-use` default. In this example, every POST, PUT, PATCH or DELETE that reaches PHP gets a fresh process. Checkout gets one even for GET.',
     'routing' => [
+        ['GET', '/catalog/shoes', 'Catalog', 'GET is on the worker’s method list. The application resets request state after each response. Two reads can reuse one worker as shown here, or land on different warm workers.'],
+        ['POST', '/catalog/shoes', 'Default', 'POST is outside the worker’s method list, so Phrust sends it to the single-use default. Each request runs the front controller in a separate PHP process that exits after responding.'],
         ['POST', '/checkout/address', 'Checkout', 'The `/checkout` prefix reserves four slots for checkout and payment requests. The next step gets a fresh child even on the same connection.'],
-        ['GET', '/catalog/shoes', 'Catalog', 'The catalog allows GET and HEAD. After the response, the application resets request state and the worker can serve another shopper.'],
-        ['POST', '/catalog/shoes', 'Default', 'The catalog rule excludes POST. Phrust sends this write to the single-use default pool.'],
         ['GET', '/de/checkout/cart', 'Checkout', 'The wildcard in `/*/checkout/**` matches the store code. The same rule also covers `/en/checkout`.'],
         ['POST', '/payments/provider/callback', 'Checkout', 'An exact match sends this provider callback to checkout. The application still has to verify the notification and handle duplicates.'],
         ['POST', '/graphql', 'Default', 'A GraphQL request could place an order. Phrust selects a pool by path and method, so the default handles every operation at this URL.'],
@@ -40,7 +42,7 @@ return [
         ],
         'configuration' => [
             'Configure 32 PHP slots',
-            'This example gives 20 slots to a verified catalog worker, four to checkout and eight to other dynamic requests. The split illustrates routing. Measure your own traffic before choosing pool sizes.',
+            'This example gives 20 slots to catalog workers, four to checkout and eight to the single-use default. Only catalog GET and HEAD requests can reuse a worker. Measure your own traffic before choosing pool sizes.',
             ['TOML', <<<'TOML'
 [php]
 docroot = "/srv/shop/pub"
@@ -73,6 +75,9 @@ matches = [
     { regex = '/rest/(?:[^/]+/)?V1/(?:carts/mine|guest-carts/[^/]+)/payment-information/?' },
 ]
 TOML],
+            'To isolate every POST, put the method list on every worker route and keep all other pools single-use. A worker without `methods` accepts all methods, and a reusable `request-cycle` route can also handle a POST.',
+            'Limit warm routes to pages you have tested for reuse. GET can reach account, admin or payment actions. Keep those paths outside warm prefixes or give them an explicit `single-use` rule.',
+            ['Link', '/docs/configuration#http-methods', 'HTTP method rules and a minimal phrust.toml'],
             'Replace the paths with your own application files. The emCube example supplies a worker script and `pub/emcube.php` as its public script metadata. The fresh children run the ordinary `pub/index.php` controller. Check actual store URLs and proxy rewrites before allowing a prefix to stay warm.',
             'Mixed pools currently require process workers, a document root and master dispatch. Direct dispatch, in-process ZTS threads, AMPHP, preboot and fork-per-request cannot be combined with this setup. Keep the old binary and configuration together for rollback.',
         ],
@@ -128,14 +133,16 @@ docker compose run --rm --no-deps dev bash -ec '
   python3 -B tests/isolation_pool.py target/release/phrust
 '
 SH],
-            'The manual demo uses one slot per pool. Start `target/release/phrust serve --config fixtures/mixed/phrust.toml` inside the development container. From another shell in that container, send the following requests.',
+            'To see HTTP method isolation, start `target/release/phrust serve --config fixtures/mixed/phrust.toml` inside the development container. In another shell in that container, send GET, POST, POST and GET to the same URL. Each `-d` makes curl send a POST.',
             ['Shell', <<<'SH'
-curl -fsS http://127.0.0.1:8080/catalog/one
-curl -fsS http://127.0.0.1:8080/catalog/two
-curl -fsS http://127.0.0.1:8080/checkout
-curl -fsS http://127.0.0.1:8080/checkout
+url=http://127.0.0.1:8080/catalog/shoes
+curl -fsS "$url" \
+  --next -fsS -d qty=1 "$url" \
+  --next -fsS -d qty=2 "$url" \
+  --next -fsS "$url"
 SH],
-            'The catalog requests share a boot identifier. Each checkout gets a different child. The demo exposes process IDs only to make the lifecycle visible.',
+            'The demo uses one slot per pool. The first and last responses show `who=worker` with the same `pid` and `boot`. The two middle responses show `who=front-controller` with different process IDs. The demo prints IDs for local testing only.',
+            ['Link', REPO.'/blob/feature/1.1.0/fixtures/mixed/README.md', 'Run the one-command Docker demo'],
         ],
     ],
     'links' => [

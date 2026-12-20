@@ -76,6 +76,11 @@ SH],
                 ['Shell','phrust serve --mode worker --docroot public --worker worker.php --children 4'],
                 'Separate PHP processes are the default. With a ZTS build, `--in-process` runs the HTTP server and PHP threads in one process. It removes the socket handoff between Rust and PHP. A native extension crash can take down the whole server.',
             ],
+            'http-methods' => [
+                'HTTP method isolation (1.1.0 preview)',
+                'On one listener, keep GET and HEAD requests on warm catalog workers and send each POST to a fresh PHP process. A `single-use` child runs the front controller once and exits. Checkout can use this policy even for GET requests.',
+                ['Link', '/docs/1.1.0#http-methods', 'Try GET and POST on the same URL'],
+            ],
             'fork' => [
                 'Fork per request',
                 'Run a bootstrap script once, then fork a child from that warmed state for each request. The child exits when done. Open database connections and other sockets in the child so each request owns its connections.',
@@ -134,6 +139,7 @@ TOML],
             'process-isolation' => [
                 'Process isolation in action',
                 ['Video', 'isolation', 'What happens when one PHP request stalls? Watch two workers serve eight requests while the third waits. After a one-second timeout, Phrust replaces just the stalled worker.'],
+                ['Link', '/docs/1.1.0#http-methods', 'Keep GET requests warm and isolate every POST (1.1.0 preview)'],
             ],
             'script' => [
                 'Write a worker',

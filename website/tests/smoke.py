@@ -81,6 +81,13 @@ def check_preview(pages, markdown):
         link = re.search(fr'<a\b[^>]*\bhref="{re.escape(PREVIEW)}"[^>]*>(.*?)</a>', header, re.S)
         assert link and ' '.join(re.sub(r'<[^>]+>', ' ', link[1]).split()) == '1.1.0 Preview', path
     page = pages[PREVIEW]
+    assert 'http-methods' in page.ids and '#http-methods' in page.links
+    assert '/docs/configuration#http-methods' in page.links
+    assert '## HTTP method isolation' in markdown
+    assert '`GET /catalog/shoes` | Catalog (20 slots) | `worker`' in markdown
+    assert '`POST /catalog/shoes` | Default (8 slots) | `single-use`' in markdown
+    for guide in ('/docs/configuration', '/docs/modes', '/docs/workers'):
+        assert PREVIEW + '#http-methods' in pages[guide].links, guide
     assert 'single-use-video' in page.ids and page.captions == ['/videos/single-use.en.vtt']
     assert PREVIEW + '.md' in page.links
     assert '/compare#differences' in page.links and ORIGIN + '/compare#differences' in markdown
@@ -149,7 +156,8 @@ def check_pages():
     assert any(link.startswith(docs + 'benchmark-history.md#') for link in pages['/about'].links)
     assert '/assets/jakub-winkler.jpg' in pages['/about'].assets
     assert 'https://github.com/jakwinkler' in pages['/about'].links
-    for query, route in [('Jakub', '/about'), ('session%20isolation', '/compare'), ('single-use', PREVIEW)]:
+    for query, route in [('Jakub', '/about'), ('session%20isolation', '/compare'), ('single-use', PREVIEW),
+                         ('HTTP%20method%20isolation', PREVIEW), ('methods%20POST', '/docs/configuration')]:
         hits = json.loads(get('/search.json?q=' + query, 'application/json'))
         assert any(hit['url'] == route for hit in hits)
     index, full = get('/llms.txt', 'text/plain'), get('/llms-full.txt', 'text/plain')
@@ -209,6 +217,11 @@ def check_pages():
     assert examples[0]['pool']['mode'] == 'request-cycle'
     assert examples[0]['php']['directives']['memory_limit'] == '256M'
     assert any('store' in example for example in examples)
+    assert 'http-methods' in pages['/docs/configuration'].ids
+    assert ORIGIN + PREVIEW + '#http-methods' in config
+    policy = next(example['pool'] for example in examples if example.get('pool', {}).get('mode') == 'single-use')
+    catalog, = policy['route']
+    assert (catalog['prefix'], catalog['mode'], catalog['methods']) == ('/catalog', 'worker', ['GET', 'HEAD'])
     version = re.search(r"version='([^']+)'", get('/install.sh', None).decode()).group(1)
     assert f'Stable installer · {version}' in pages[PREVIEW].body
     assert f'Installer {version}' in pages['/'].body

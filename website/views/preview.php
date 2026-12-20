@@ -9,6 +9,7 @@ $video = VIDEOS[$intro['key']];
     <div class="version-note">
       <span><?= icon('flask',16) ?> 1.1.0-dev</span>
       <a href="/docs">Stable installer · <?= h(INSTALL_VERSION) ?> <?= icon('arrow',15) ?></a>
+      <?= plainLink('#http-methods', $guide['method_title'], 'down') ?>
     </div>
     <h2><a href="#single-use-video"><?= h($video['title']) ?></a></h2>
     <p><?= h($intro['summary']) ?></p>
@@ -21,9 +22,10 @@ $video = VIDEOS[$intro['key']];
     </figcaption>
   </figure>
 </header>
-<fieldset class="route-picker">
-  <legend>Which pool handles the request?</legend>
-  <p>Choose an example to trace two requests through the <a href="#configuration">32-slot configuration</a>.</p>
+<fieldset class="route-picker" id="http-methods">
+  <legend><?= h($guide['method_title']) ?></legend>
+  <p><?= prose($guide['method_summary']) ?></p>
+  <p>Switch between <strong>GET</strong> and <strong>POST</strong> on <code>/catalog/shoes</code> to see which process handles two successive requests.</p>
   <div class="route-grid">
     <?php foreach ($guide['routing'] as $i=>[$verb,$url,$pool,$reason]):
         [$slots,$mode] = $guide['pools'][$pool];
@@ -51,7 +53,8 @@ $video = VIDEOS[$intro['key']];
   </div>
 </fieldset>
 <div class="preview-jumps">
-  <?= plainLink('#configuration','See the TOML','down') ?>
+  <?= plainLink('#configuration','See the 32-slot TOML','down') ?>
+  <?= plainLink('#try','Test GET and POST','down') ?>
   <?= plainLink('#measurements','Checkout memory','down') ?>
   <?= plainLink('#plans','Release plans','down') ?>
 </div>

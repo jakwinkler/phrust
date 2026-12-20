@@ -24,7 +24,7 @@ function guides(): array
     return $pages ??= require ROOT.'/data/guides.php';
 }
 
-// Blocks are prose, [language, code], ['Video', key, description] or ['Table', rows] with a header row.
+// Blocks are prose, [language, code], ['Link', URL, label], ['Video', key, description] or ['Table', rows] with a header row.
 // Backticks in prose are the only inline markup.
 function prose(string $text): string
 {
@@ -76,13 +76,16 @@ function markdown(array $page): string
             [$slots, $mode] = $page['pools'][$pool];
             $rows[] = ["`$method $url`", "$pool ($slots slots)", "`$mode`", $why];
         }
-        array_unshift($sections, ['Which pool handles the request?', ['Table', $rows]]);
+        array_unshift($sections, [$page['method_title'], $page['method_summary'], ['Table', $rows]]);
     }
     foreach ($sections as $blocks) {
         $text .= '## '.array_shift($blocks)."\n\n";
         foreach ($blocks as $block) {
             if (is_string($block)) {
                 $text .= $block."\n\n";
+            } elseif ($block[0] === 'Link') {
+                $url = str_starts_with($block[1], '/') ? ORIGIN.$block[1] : $block[1];
+                $text .= "[{$block[2]}]($url)\n\n";
             } elseif ($block[0] === 'Video') {
                 $text .= $block[2]."\n\n".markdownVideo($block[1]);
             } elseif ($block[0] === 'Table') {

@@ -4,6 +4,8 @@
     <?php foreach ($blocks as $block): ?>
       <?php if (is_string($block)): ?>
         <p><?= prose($block) ?></p>
+      <?php elseif ($block[0] === 'Link'): ?>
+        <?= plainLink($block[1], $block[2], str_starts_with($block[1], '/') ? 'arrow' : 'up') ?>
       <?php elseif ($block[0] === 'Video'): ?>
         <figure class="guide-video">
           <?= videoPreview($block[1]) ?>

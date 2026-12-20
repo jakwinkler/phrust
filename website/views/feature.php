@@ -68,6 +68,7 @@
   <div class="feature-body">
     <nav aria-label="On this page">
       <div class="group-title">On this page</div>
+      <?php if (isset($guide['method_title'])): ?><a href="#http-methods"><?= h($guide['method_title']) ?></a><?php endif ?>
       <?php if (isset($guide['differences'])): ?><a href="#differences"><?= h($guide['differences']['title']) ?></a><?php endif ?>
       <?php if (isset($guide['workers'])): ?><a href="#worker-code">PHP worker code</a><?php endif ?>
       <?php foreach ($guide['sections'] as $id=>$blocks): ?>

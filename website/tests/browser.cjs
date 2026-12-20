@@ -179,13 +179,19 @@ const { chromium } = require('playwright'),
         await click('.mobile-menu');
         await click('#navigation a[href="/docs/1.1.0"]');
         assert.deepEqual(await page.locator('#navigation [aria-current]').allTextContents(), ['1.1.0 Preview']);
-        assert.match(await text('.route-result:visible'), /Checkout pool · 4 slots/);
-        await page.locator('#route-0').press('ArrowDown');
+        await click('.version-note a[href="#http-methods"]');
+        assert.equal(new URL(page.url()).hash, '#http-methods');
+        const paths = await page.locator('#http-methods label code').allTextContents();
+        assert.deepEqual(paths.slice(0, 2), ['/catalog/shoes', '/catalog/shoes']);
+        assert.equal(await text('label[for="route-0"] b'), 'GET');
         assert.match(await text('.route-result:visible'), /Catalog pool · 20 slots/);
         assert.deepEqual(await page.locator('.route-result:visible strong').allTextContents(), ['PHP A', 'PHP A']);
-        await click('label[for="route-2"]');
+        await page.locator('#route-0').press('ArrowDown');
+        assert.equal(await text('label[for="route-1"] b'), 'POST');
         assert.match(await text('.route-result:visible'), /Default pool · 8 slots/);
         assert.deepEqual(await page.locator('.route-result:visible strong').allTextContents(), ['PHP A', 'PHP B']);
+        await click('label[for="route-2"]');
+        assert.match(await text('.route-result:visible'), /Checkout pool · 4 slots/);
         for (const path of ['/about', '/', '/compare', '/activity', '/docs/1.1.0', '/docs/workers', '/docs/amphp', '/benchmarks/modes', '/docs/configuration', '/benchmarks?metric=cycles_per_request', '/benchmarks/soak', '/benchmarks/emcube']) {
             await page.goto(base + path);
             await page.evaluate(() => document.fonts.ready);
@@ -229,6 +235,8 @@ const { chromium } = require('playwright'),
         await nojs.click('#navigation a[href="/docs/1.1.0"]');
         assert(await nojs.locator('#single-use-video video[controls]').isVisible());
         assert(await nojs.locator('#single-use-video button').isHidden());
+        await nojs.click('label[for="route-1"]');
+        assert.match(await nojs.locator('.route-result:visible').innerText(), /Default pool · 8 slots/);
         await nojs.click('label[for="route-3"]');
         assert.match(await nojs.locator('.route-result:visible').innerText(), /wildcard/);
         await nojs.click('.preview-jumps a[href="#plans"]');

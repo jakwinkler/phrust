@@ -3,10 +3,11 @@
 The application boots once and then serves requests, like any long-running
 service. The application must clear request-specific state after each call.
 
-The [1.1 development build](1.1.0.md) can restrict resident workers to
-selected routes and send checkout or payment traffic to single-use PHP
-children. The optional `phrust/core`, `phrust/symfony` and `phrust/laravel`
-packages provide a serial request loop and
+The [1.1 preview](1.1.0.md#http-method-isolation) can keep GET and HEAD
+requests on warm catalog workers while giving each POST to the same URL
+a fresh PHP process. Checkout and payment routes can use single-use
+children even for GET requests. The optional `phrust/core`, `phrust/symfony`
+and `phrust/laravel` packages provide a serial request loop and
 [settings refresh callbacks](1.1.0.md#keeping-resident-settings-current).
 
 Regular workers reset PHP session state and clear the previous request's

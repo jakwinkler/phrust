@@ -6,8 +6,9 @@ file settings. A declared `single-use` default rejects a conflicting
 [shared cache and session store](shared-store.md) uses a `[store]` table.
 Omit it to keep PHP's existing session backend and disable shared storage.
 See the [section-by-section reference](https://phrust.dev/docs/configuration)
-for the released configuration format. The development build also supports
-[mixed process pools](1.1.0.md#mixed-configuration).
+for the released configuration format. The 1.1 preview adds
+[mixed process pools](1.1.0.md#mixed-configuration) and
+[HTTP method isolation](#http-method-isolation).
 
 ```bash
 phrust serve --config /etc/phrust.toml
@@ -699,7 +700,7 @@ existing inheritance and longest-prefix behavior.
 | `prefix` | Absolute literal path matched on segment boundaries. Mutually exclusive with `matches`. |
 | `matches` | Nonempty list of one-key path selectors. Use `exact`, `prefix`, `glob` or `regex`. All entries share one pool. |
 | `name` | Unique metrics label. Required for `matches`. With a simple prefix the label defaults to that prefix. |
-| `methods` | Optional nonempty list of HTTP method tokens. Only valid on worker routes with a single-use default. A mismatch goes to the default. |
+| `methods` | [HTTP method allowlist](#http-method-isolation) for a worker route with a single-use default. Omitting it allows all methods on that route. |
 | `index` | Public PHP file relative to `php.docroot`. Defaults to `php.index`. It supplies public script metadata in worker mode and executes directly for fresh request cycles. |
 | `worker` | Required bootstrap script for a worker. Omit for all other modes. |
 | `request_format` | Workers inherit the pool input format unless overridden. Fresh cycles always use CGI. |
@@ -712,3 +713,21 @@ resident path. The default applies only after explicit selection. Configure
 Real PHP files other than the selected public controller can execute only
 when their selected pool is single-use. See the [complete routing example](1.1.0.md#several-paths-one-pool)
 for pattern syntax, precedence and path decoding.
+
+#### HTTP method isolation
+
+In the **1.1 preview**, set `mode = "single-use"` in `[pool]` and
+`methods = ["GET", "HEAD"]` on each `[[pool.route]]` with `mode = "worker"`.
+The [complete example](1.1.0.md#mixed-configuration) keeps catalog reads
+warm and gives every dynamic POST a fresh child, including POSTs to the
+same catalog URL. It has no reusable `request-cycle` routes.
+
+- If present, `methods` must contain one or more distinct, case-sensitive
+  HTTP method tokens. List HEAD explicitly if it should reuse a worker.
+- Phrust checks the winning path rule against the HTTP method it receives,
+  before PHP can apply a framework method override. A mismatch goes to the
+  default pool without trying another worker.
+- A GET can still perform a sensitive action. Use an explicit `single-use`
+  route to isolate that path for all methods, even under a worker prefix.
+
+[Compare GET and POST in the interactive preview](https://phrust.dev/docs/1.1.0#http-methods).

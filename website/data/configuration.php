@@ -159,7 +159,7 @@ TOML],
         ],
         'routes' => [
             '[[pool.route]] Additional pools',
-            'Use repeated route tables when different URL areas need their own booted application. A routed pool adds workers to the main pool. With two main children and the example below, budget for four PHP workers in total.',
+            'In stable 1.0.1, use repeated route tables when different URL areas need their own booted application. A routed pool adds workers to the main pool. With two main children and the example below, budget for four PHP workers in total.',
             ['TOML', <<<'TOML'
 [[pool.route]]
 prefix = "/api"
@@ -177,6 +177,42 @@ TOML],
                 ['`env`', '`{}`', 'String keys and string values given to the pool before application startup.'],
             ]],
             'The prefix `/api` covers `/api` and `/api/orders`. The path `/apiculture` stays in the default pool. A trailing slash in `/api/` excludes the bare `/api`. Use routed pools with process workers and master dispatch.',
+            ['Link', '/docs/configuration#http-methods', 'Route by HTTP method in the 1.1.0 preview'],
+        ],
+        'http-methods' => [
+            'HTTP method isolation (1.1.0 preview)',
+            'Want a fresh PHP process for every POST while keeping catalog browsing fast? Use a `single-use` default and allow only GET and HEAD on every worker route. This standalone example requires `1.1.0-dev`. The stable 1.0.1 installer does not support mixed pools.',
+            ['TOML', <<<'TOML'
+[php]
+docroot = "public"
+index = "index.php"
+
+[routing]
+discover = false
+
+[pool]
+mode = "single-use"
+children = 2
+
+[[pool.route]]
+prefix = "/catalog"
+mode = "worker"
+worker = "worker.php"
+methods = ["GET", "HEAD"]
+children = 4
+TOML],
+            'Start Phrust from the directory containing `worker.php` and `public/index.php`. The four workers keep the catalog warm. Two slots serve single-use requests through the front controller. Each child in those slots handles at most one PHP request.',
+            ['Table', [
+                ['Method', 'Path', 'PHP process'],
+                ['GET, HEAD', '`/catalog/shoes`', 'A warm catalog worker can handle both.'],
+                ['POST', '`/catalog/shoes`', 'A fresh child handles each POST to that same URL.'],
+                ['PUT, PATCH, DELETE', '`/catalog/shoes`', 'Each request gets a fresh child in the default pool.'],
+                ['Any', '`/checkout` or `/admin`', 'A fresh child handles even a GET outside the catalog prefix.'],
+            ]],
+            'Set `methods` on a `[[pool.route]]` with `mode = "worker"`. The list must contain distinct, case-sensitive HTTP methods and cannot be empty. Include `HEAD` explicitly. Omitting `methods` allows all methods, including POST.',
+            'Phrust selects the path rule first. If the winning worker excludes the incoming HTTP method, the default pool handles the request. Phrust never retries a different worker rule. A framework method override happens later, inside PHP.',
+            'For every dynamic POST to get a fresh process, keep all other routes single-use. A reusable `request-cycle` route can still take POSTs. Keep sensitive GETs outside worker prefixes or add an explicit `single-use` rule for those paths. It takes priority over overlapping worker rules.',
+            ['Link', '/docs/1.1.0#http-methods', 'Compare GET and POST on the same URL'],
         ],
         'environment' => [
             '[pool.route.env] Pool environment',

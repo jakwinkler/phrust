@@ -109,7 +109,8 @@ node website/tests/videos.cjs https://phrust.dev
   the same response function.
 - `data/guides.php` supplies the articles, including `data/configuration.php`.
   A section starts with a heading
-  followed by paragraphs, language/code pairs or `['Table', rows]` blocks.
+  followed by paragraphs, language/code pairs, `['Link', URL, label]`,
+  `['Video', key, description]` or `['Table', rows]` blocks.
   The first table row contains headings. Inline backticks indicate code.
   Add the URL to `GUIDE_GROUPS` in `src/guides.php`.
   The same source generates the HTML, Markdown, full context, search index
