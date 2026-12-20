@@ -1,0 +1,10 @@
+[Unit]
+Description=Update phrust.dev activity daily at 04:15 Warsaw time
+
+[Timer]
+OnCalendar=*-*-* 04:15:00 Europe/Warsaw
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

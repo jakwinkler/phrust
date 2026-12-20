@@ -5,10 +5,36 @@ const PROJECTS = ['phrust'=>'Phrust', 'frankenphp'=>'FrankenPHP'];
 const ACTIVITY = ['commits'=>'Commits', 'days'=>'Active days', 'merged'=>'Merged PRs', 'releases'=>'Releases'];
 const WINDOWS = ['3m'=>3, '6m'=>6, '1y'=>12, '2y'=>24];
 
+// Check once per request. A timer publishes whole files by rename, so even
+// two updates in the same second have different inodes. Keep one generation
+// for the full response, including guide rendering and search.
+function activitySnapshot(bool $check = false): array
+{
+    static $snapshot;
+    if ($check && ($path = getenv('PHRUST_ACTIVITY_FILE', true))) {
+        clearstatcache(true, $path);
+        $stat = @stat($path);
+        if ($stat !== false) {
+            $version = [$stat['dev'], $stat['ino'], $stat['mtime'], $stat['size']];
+            if ($version !== ($snapshot['version'] ?? null)) {
+                $json = @file_get_contents($path);
+                $data = $json === false ? null : json_decode($json, true);
+                if (isset($data['as_of'], $data['projects']['phrust'], $data['projects']['frankenphp'])) {
+                    $snapshot = compact('version', 'json', 'data');
+                }
+            }
+        }
+    }
+    if ($snapshot === null) {
+        $json = file_get_contents(ROOT.'/data/activity.json');
+        $snapshot = ['version'=>[], 'json'=>$json, 'data'=>json_decode($json, true, flags: JSON_THROW_ON_ERROR)];
+    }
+    return $snapshot;
+}
+
 function activityReport(): array
 {
-    static $data;
-    return $data ??= json_decode(file_get_contents(ROOT.'/data/activity.json'), true, flags: JSON_THROW_ON_ERROR);
+    return activitySnapshot()['data'];
 }
 
 // Whole UTC months followed by the current partial month. An empty month
@@ -68,6 +94,7 @@ function activityGuide(): array
                 'The snapshot runs from '.$series['start'].' to '.$data['as_of'].'. Phrust’s first commit is dated '.$data['projects']['phrust']['first_commit'].'. Earlier months have no Phrust history.',
                 ['Table', $rows]],
             'method'=>['How to read the data',
+                'Phrust.dev checks GitHub daily at 04:15 Warsaw time. If an update fails, the page keeps the last complete snapshot for both projects. The timestamp above is in UTC.',
                 'Each period includes complete calendar months plus the current month through the snapshot time. Shared history starts on the later first commit within the two-year window.',
                 'We count commits reachable from each default branch by UTC committer date, including merges. An active day has at least one such commit. Pull requests count on their merge date across all branches. Releases include published GitHub prereleases. A version in the source tree may have no GitHub release.',
                 'Stars, forks, open issues, open pull requests and language bytes describe the snapshot date. The daily JSON omits zero counts. Activity measures development frequency. For runtime performance, see the benchmarks.'],

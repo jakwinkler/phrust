@@ -66,6 +66,7 @@ as `/etc/caddy/Caddyfile` and reload Caddy when the rules change. Point
 `/srv/phrust.dev/current` at that directory and restart `phrust-site`. The
 service uses two process workers and a private readiness listener. Check
 `curl -fsS http://127.0.0.1:9090/ready` on the host and verify the HTTPS site.
+For a new host or changed units, follow the [daily activity setup](#github-activity).
 For rollback, restore the previous symlink and restart the service.
 
 Build downloadable binaries away from the web server. From the repository
@@ -272,22 +273,56 @@ for the view, `shared`, `3m`, `6m`, `1y` or `2y` for the range and `commits`,
 `days`, `merged` or `releases` for the measure. Links and the monthly table
 work without JavaScript. The chart supports touch and keyboard inspection.
 
-The page and `/activity.md` use the same dated snapshot as `/activity.json`.
-Refresh the snapshot before a deployment with Python 3.11+ from the repo root.
+The production server refreshes both projects daily at **04:15 Europe/Warsaw**.
+The systemd timer follows daylight saving changes and catches up after downtime.
+It runs independently of deployments. The page, homepage, search, agent guides,
+`/activity.md` and `/activity.json` all use the same snapshot. Its timestamp is UTC.
+
+On the host, after setting up the current release and its binary, run these
+commands as root. The collector requires Python 3.11+ and the standard library.
+
+```sh
+cd /srv/phrust.dev/current
+echo 'u phrust-activity - "Phrust activity collector"' | systemd-sysusers -
+install -m 0644 deploy/phrust-site.service deploy/phrust-activity.service \
+    deploy/phrust-activity.timer /etc/systemd/system/
+systemctl daemon-reload
+systemctl restart phrust-site.service
+systemctl enable --now phrust-activity.timer
+systemctl start phrust-activity.service
+systemctl list-timers --all phrust-activity.timer
+journalctl -u phrust-activity.service -n 20 --no-pager
+```
+
+The collector runs as a dedicated system user. It publishes to
+`/var/lib/phrust-activity/activity.json` using an atomic rename after both
+repositories finish. The site reads that file via `PHRUST_ACTIVITY_FILE`.
+Workers detect a replacement on the next request and refresh their cached
+guides and search index. No daily restart or visitor-triggered API call is
+needed. Each build also includes `data/activity.json` for offline use and
+first startup.
+
+If GitHub is unavailable or the quota runs out, the last good file remains
+in place. Systemd retries after 70 minutes, with up to three starts in six
+hours. Check the journal and the `as_of` field at `/activity.json` if the date
+falls behind. To retry manually, run `systemctl start phrust-activity.service`.
+
+To update the bundled fallback from a local checkout, run
 
 ```bash
-python3 website/tools/refresh-activity.py
+env -u PHRUST_ACTIVITY_FILE python3 -B website/tools/refresh-activity.py
 ```
 
 The collector reads both public repositories using the unauthenticated GitHub
-REST API. It pins the default branch revision while paging commits. Merges
-use the PR merge time across branches, releases use the publication time and
+REST API. It pins the default branch revision while paging commits. The
+[issues feed](https://docs.github.com/en/rest/issues/issues#list-repository-issues)
+also includes pull requests. Merges use the PR merge time across branches,
+releases use the publication time and
 active days count distinct UTC commit dates. Each daily map omits zeroes.
 Months before the first commit are unavailable. Stars, forks, issues, open PRs
 and language bytes are point-in-time values. GitHub releases may differ from
 versions distributed through this website.
 
-The collector replaces the JSON only after both repositories finish. A quota
-or network failure leaves the prior snapshot intact. Review the diff, restart
-the local preview and run the website tests before shipping the new data.
-Serving the site makes no GitHub API calls. Updates are manual.
+Run `python3 -B website/tests/refresh-activity.py` and
+`php website/tests/activity-refresh.php` for offline collector and warm-worker
+regressions. Restart the local preview after changing the bundled fallback.

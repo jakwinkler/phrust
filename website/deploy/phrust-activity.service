@@ -1,0 +1,22 @@
+[Unit]
+Description=Refresh the phrust.dev GitHub activity snapshot
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=6h
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+User=phrust-activity
+StateDirectory=phrust-activity
+StateDirectoryMode=0755
+Environment=PHRUST_ACTIVITY_FILE=/var/lib/phrust-activity/activity.json
+ExecStart=/usr/bin/python3 -I -B /srv/phrust.dev/current/tools/refresh-activity.py
+TimeoutStartSec=15min
+Restart=on-failure
+RestartSec=70min
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+MemoryMax=192M

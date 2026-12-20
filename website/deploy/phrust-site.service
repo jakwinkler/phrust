@@ -8,6 +8,7 @@ DynamicUser=yes
 WorkingDirectory=/srv/phrust.dev/current
 ExecStart=/srv/phrust.dev/current/bin/phrust serve --config phrust.toml --children 2 --status-listen 127.0.0.1:9090
 Environment=NO_COLOR=1
+Environment=PHRUST_ACTIVITY_FILE=/var/lib/phrust-activity/activity.json
 Restart=always
 RestartSec=2
 KillMode=mixed

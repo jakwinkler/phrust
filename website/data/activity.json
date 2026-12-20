@@ -1,43 +1,47 @@
 {
   "from": "2024-12-01T00:00:00Z",
-  "as_of": "2026-12-15T17:59:34Z",
+  "as_of": "2026-12-20T11:23:27Z",
   "projects": {
     "phrust": {
       "repo": "jakwinkler/phrust",
       "branch": "main",
       "first_commit": "2026-08-19",
-      "stars": 1,
-      "forks": 0,
+      "stars": 5,
+      "forks": 1,
       "open_issues": 0,
       "open_pulls": 0,
       "languages": {
-        "Rust": 613008,
-        "PHP": 147050,
-        "Python": 92530,
-        "Shell": 84474,
-        "C": 53684,
-        "CSS": 35657,
-        "JavaScript": 18760,
-        "Dockerfile": 1750
+        "Rust": 667093,
+        "PHP": 270931,
+        "Python": 235779,
+        "Shell": 90422,
+        "C": 71133,
+        "CSS": 54943,
+        "JavaScript": 28885,
+        "Dockerfile": 1750,
+        "Hack": 779
       },
       "recent": [
         {
-          "sha": "6412ebe72d6be3c8f772f436bfd31731ddd5d033",
-          "date": "2026-12-14",
-          "title": "Publish the eight-hour RC1 worker and memory cache soak on phrust.dev"
+          "sha": "37db1d0b1cbfcf396be983a809063cf5dc20ebd3",
+          "date": "2026-12-17",
+          "title": "Release Phrust 1.0.1 with verified eight-hour worker and cache results"
         },
         {
-          "sha": "21270d6a78068826f93a24f93b6cf6df871b7852",
-          "date": "2026-12-14",
-          "title": "Exercise continuous and recycling ZTS workers under cache pressure"
+          "sha": "94f63451c4db35ecec52d147f34c3736309e9096",
+          "date": "2026-12-17",
+          "title": "Record both minute-long worker comparisons including the small throughput cost"
         },
         {
-          "sha": "59020db973bd0bf3062c8b1ef14466e2417b026b",
-          "date": "2026-12-13",
-          "title": "Show Phrust and FrankenPHP workers side by side on phrust.dev"
+          "sha": "c08f49a7a8abfa7d98497875018060e76e4553ee",
+          "date": "2026-12-17",
+          "title": "Compare packaged PHP workers in balanced rounds and publish the 1.0.1 measurements locally"
         }
       ],
-      "latest_release": null,
+      "latest_release": {
+        "tag": "v1.0.1",
+        "published": "2026-12-17T21:37:20Z"
+      },
       "daily": {
         "commits": {
           "2026-08-19": 30,
@@ -47,53 +51,58 @@
           "2026-08-23": 4,
           "2026-08-24": 4,
           "2026-12-13": 7,
-          "2026-12-14": 2
+          "2026-12-14": 2,
+          "2026-12-15": 3,
+          "2026-12-16": 1,
+          "2026-12-17": 9
         },
         "merged": {
           "2026-12-13": 1
         },
-        "releases": {}
+        "releases": {
+          "2026-12-17": 2
+        }
       }
     },
     "frankenphp": {
       "repo": "php/frankenphp",
       "branch": "main",
       "first_commit": "2021-09-24",
-      "stars": 11590,
-      "forks": 525,
-      "open_issues": 85,
-      "open_pulls": 46,
+      "stars": 11605,
+      "forks": 526,
+      "open_issues": 87,
+      "open_pulls": 51,
       "languages": {
-        "Go": 1014594,
-        "C": 115637,
+        "Go": 1068865,
+        "C": 121745,
         "Hack": 95783,
-        "Shell": 36370,
-        "Dockerfile": 16615,
+        "Shell": 35632,
+        "Dockerfile": 16599,
         "Go Template": 14731,
         "HCL": 6727,
-        "PHP": 6131,
+        "PHP": 6432,
         "PowerShell": 2018
       },
       "recent": [
         {
-          "sha": "2820a9c6124f03dac5ae348871a356cd6de8488f",
-          "date": "2026-12-07",
-          "title": "ci: bump the github-actions group across 1 directory with 2 updates (#2899)"
+          "sha": "ea91be3248e738f6b8dddedbe21e3423939f1793",
+          "date": "2026-12-19",
+          "title": "ci: bump the github-actions group across 1 directory with 2 updates (#2941)"
         },
         {
-          "sha": "844f14a31d21a7d0e713523b74c324454bb2ef48",
-          "date": "2026-12-05",
-          "title": "docs: update translations (#2888)"
+          "sha": "6ac064d51793fe96d43552a140ffb5903e0166d2",
+          "date": "2026-12-19",
+          "title": "static: use amqp 2.3.0 and phpredis 6.4.0RC3 (#2935)"
         },
         {
-          "sha": "1decbe79007f5a7821bfe8a76fa65f065a4b31f0",
-          "date": "2026-12-05",
-          "title": "docs: update translations (#2890)"
+          "sha": "147c838790dbbae9435fdba2457e9319bbf966a7",
+          "date": "2026-12-19",
+          "title": "fix: use PIE-based install-php-extensions (#2937)"
         }
       ],
       "latest_release": {
-        "tag": "v1.14.1",
-        "published": "2026-12-03T11:51:26Z"
+        "tag": "v1.14.2",
+        "published": "2026-12-17T18:49:14Z"
       },
       "daily": {
         "commits": {
@@ -421,7 +430,11 @@
           "2026-12-02": 12,
           "2026-12-03": 2,
           "2026-12-05": 4,
-          "2026-12-07": 1
+          "2026-12-07": 1,
+          "2026-12-16": 20,
+          "2026-12-17": 8,
+          "2026-12-18": 4,
+          "2026-12-19": 3
         },
         "merged": {
           "2024-12-09": 1,
@@ -749,7 +762,11 @@
           "2026-12-02": 10,
           "2026-12-03": 1,
           "2026-12-05": 4,
-          "2026-12-07": 1
+          "2026-12-07": 1,
+          "2026-12-16": 8,
+          "2026-12-17": 5,
+          "2026-12-18": 4,
+          "2026-12-19": 3
         },
         "releases": {
           "2024-12-20": 1,
@@ -788,7 +805,8 @@
           "2026-11-05": 1,
           "2026-11-19": 1,
           "2026-11-21": 1,
-          "2026-12-03": 1
+          "2026-12-03": 1,
+          "2026-12-17": 1
         }
       }
     }

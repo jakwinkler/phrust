@@ -440,8 +440,11 @@ def check_emcube():
 def check_activity():
     data = json.loads(get('/activity.json', 'application/json'))
     assert '/activity' in Page('/').links and '/activity' in Page('/compare').links
-    assert '/activity.json' in Page('/activity').links
-    assert get('/activity') == get('/activity?view[]=x&range=invalid&measure=foo')
+    page = Page('/activity')
+    assert '/activity.json' in page.links
+    assert f'<time datetime="{data["as_of"]}">' in page.body
+    assert data['as_of'].encode() in get('/activity.md', 'text/markdown')
+    assert page.body == Page('/activity?view[]=x&range=invalid&measure=foo').body
     projects = data['projects']
     assert [p['repo'] for p in projects.values()] == ['jakwinkler/phrust', 'php/frankenphp']
     first = data['from'][:10]

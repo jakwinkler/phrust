@@ -20,8 +20,15 @@ const GUIDE_GROUPS = [
 
 function guides(): array
 {
-    static $pages;
-    return $pages ??= require ROOT.'/data/guides.php';
+    static $pages, $version;
+    $current = activitySnapshot()['version'];
+    if ($pages === null) {
+        $pages = require ROOT.'/data/guides.php';
+    } elseif ($version !== $current) {
+        $pages['/activity'] = activityGuide();
+    }
+    $version = $current;
+    return $pages;
 }
 
 // Blocks are prose, [language, code], ['Link', URL, label], ['Video', key, description] or ['Table', rows] with a header row.

@@ -80,13 +80,15 @@ function exportCsv(array $report): void
 
 function results(array $guides, string $query): array
 {
-    static $index;
-    if ($index === null) {
+    static $index, $version;
+    $current = activitySnapshot()['version'];
+    if ($index === null || $version !== $current) {
         $index = [];
         $index['/benchmarks'] = ['Benchmarks', 'Throughput, latency, memory, CPU cycles, FrankenPHP comparison and raw data.', strtolower(benchmarkMarkdown(report()))];
         foreach ($guides as $url=>$guide) {
             $index[$url] = [$guide['title'], $guide['lead'], strtolower(markdown($guide))];
         }
+        $version = $current;
     }
     $terms = array_unique(preg_split('/\s+/', strtolower($query), -1, PREG_SPLIT_NO_EMPTY));
     $matches = $scores = [];
@@ -128,6 +130,7 @@ function wantsMarkdown(string $accept): bool
 
 function respond(): void
 {
+    activitySnapshot(true);
     $path = rawurldecode(explode('?', $_SERVER['REQUEST_URI'] ?? '/', 2)[0]);
     $path = rtrim($path, '/') ?: '/';
     $guides = guides();
@@ -177,7 +180,7 @@ function respond(): void
             asText(agentIndex($guides, $path === '/llms-full.txt'));
             return;
         case '/activity.json':
-            asText(file_get_contents(ROOT.'/data/activity.json'), 'application/json');
+            asText(activitySnapshot()['json'], 'application/json');
             return;
         case '/benchmarks.json':
             asText(file_get_contents(ROOT.'/data/benchmarks.json'), 'application/json');

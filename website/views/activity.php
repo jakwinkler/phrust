@@ -35,7 +35,7 @@ $markStart = isset($shown['phrust']) && $startDate->format('Y-m') < $firstCommit
       <h1>GitHub <em>activity</em></h1>
     </div>
     <div class="snapshot">
-      <span>Snapshot · <time datetime="<?= h($activity['as_of']) ?>"><?= $endDate->format('j M Y · H:i') ?> UTC</time></span>
+      <span>Daily snapshot · <time datetime="<?= h($activity['as_of']) ?>"><?= $endDate->format('j M Y · H:i') ?> UTC</time></span>
       <div class="guide-links">
         <a class="md-link" href="/activity.md"><?= icon('code',16) ?> Markdown</a>
         <a class="md-link" href="/activity.json"><?= icon('download',16) ?> Daily JSON</a>
