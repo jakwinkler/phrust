@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>nginx and PHP-FPM with and without Phrust | Phrust 1.1.0</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #faf9f6; --panel: #fff; --ink: #1c1b1a; --text: #555450; --line: #deddd6;
+  --track: #efeeea; --accent: #f4511e; --rust: #aa3107; --peach: #fff1e9;
+  --fpm: #8237aa; --gateway4: #185fc2; --gateway64: #087559; --worker: #cf420d;
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    --bg: #181818; --panel: #222221; --ink: #fcfaf5; --text: #d2d1cd; --line: #494845;
+    --track: #383836; --accent: #ff7444; --rust: #ff9e7b; --peach: #40281e;
+    --fpm: #d9a1f4; --gateway4: #89bcff; --gateway64: #66d7b4; --worker: #ff895a;
+  }
+}
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.45 Arial, Helvetica, sans-serif }
+main { width: min(66rem, 94%); margin: 1.3rem auto 2rem }
+header { display: flex; align-items: center; gap: .55rem; font-size: 1.3rem; font-weight: bold }
+svg { color: var(--accent) }
+header span { font-size: .8rem; color: var(--rust); background: var(--peach); border-radius: .4rem; padding: .18rem .48rem }
+h1 { margin: .7rem 0 .35rem; font-size: clamp(1.7rem, 4vw, 2.45rem); letter-spacing: -.035em; line-height: 1.12 }
+h2, p { margin: 0 }
+p, small, .delta { color: var(--text) }
+fieldset { padding: 0; border: 0; margin: 1rem 0 .7rem; min-width: 0 }
+.options { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem }
+label { display: flex; cursor: pointer }
+label span { flex: 1; background: var(--panel); padding: .6rem .8rem; border: 1px solid var(--line); border-radius: .6rem; font-weight: bold }
+small { display: block; font-size: .83rem; font-weight: normal }
+input:checked + span { border-color: var(--rust); box-shadow: inset 0 0 0 1px var(--rust); background: var(--peach); color: var(--rust) }
+input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px }
+.sr, input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+#metric { font-size: .94rem }
+section { margin-top: .65rem; border: 1px solid var(--line); border-radius: .7rem; background: var(--panel); padding: .6rem .95rem .7rem; break-inside: avoid }
+section h2 { font-size: 1.05rem }
+section h2 small { display: inline-block; margin-left: .55rem }
+dl { margin: .2rem 0 0 }
+dl > div { display: grid; grid-template-columns: 19rem 1fr 6rem 5.2rem; align-items: center; gap: .8rem; font-size: .91rem; padding: .18rem 0 }
+dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right }
+.value { font-weight: bold }
+.track { height: .7rem; background: var(--track); border-radius: 3px }
+.track span { display: block; height: 100%; border-radius: inherit }
+aside { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem 1.6rem; font-size: .89rem; margin-top: 1rem }
+aside strong { color: var(--ink) }
+@media (max-width: 47rem) {
+  .options { grid-template-columns: repeat(2, 1fr) }
+  label span { padding: .5rem }
+  aside { grid-template-columns: 1fr }
+  dl > div { grid-template-columns: 1fr auto auto; gap: .25rem .6rem; padding: .42rem 0 }
+  .track { grid-row: 2; grid-column: 1 / -1; height: .5rem }
+  .delta { min-width: 4.5rem }
+  section { padding: .6rem }
+}
+@media (max-width: 29rem) {
+  dl > div { grid-template-columns: 1fr auto }
+  .track { grid-column: 1 }
+  section h2 small { display: block; margin: 0 }
+}
+@media (forced-colors: active) {
+  input:checked + span { outline: 2px solid Highlight; outline-offset: -4px }
+  .track span { forced-color-adjust: none; background: CanvasText !important }
+}
+@media print {
+  main { width: 100%; margin: 0 }
+  body { color-scheme: light; print-color-adjust: exact }
+  fieldset { display: none }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <svg width="35" height="32" viewBox="0 0 42 36" aria-hidden="true">
+    <g fill="currentColor"><path d="M6 4a7 7 0 1 0 7 2l-3 6zM36 4a7 7 0 1 1-7 2l3 6z"/><rect x="8" y="13" width="26" height="17" rx="8"/></g>
+    <path d="M10 19 3 23M10 24l-6 6M16 28l-4 5m20-14 7 4m-7 1 6 6m-12-2 4 5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M16 19v3m10-3v3" stroke="var(--panel)" stroke-width="3" stroke-linecap="round"/>
+  </svg>
+  Phrust <span>1.1.0-dev</span>
+</header>
+<h1>What does routing through Phrust cost?</h1>
+<p>Compare the first three paths to measure the extra hop between nginx and PHP-FPM. The fourth runs PHP in resident Phrust workers.</p>
+<fieldset>
+  <legend class="sr">Select a metric</legend>
+  <div class="options">
+    <label><input type="radio" name="metric" value="rps" checked><span>Throughput<small>64 clients · req/s</small></span></label>
+    <label><input type="radio" name="metric" value="p50_us"><span>p50 latency<small>1 client · µs</small></span></label>
+    <label><input type="radio" name="metric" value="p95_ms"><span>p95 latency<small>64 clients · ms</small></span></label>
+    <label><input type="radio" name="metric" value="cpu_us"><span>Server CPU<small>64 clients · µs/req</small></span></label>
+  </div>
+</fieldset>
+<noscript>Enable JavaScript to display the measurements embedded in this page.</noscript>
+<p id="metric" role="status"></p>
+<div id="charts"></div>
+<aside aria-label="How to read the measurements">
+  <p><strong>4 or 64 slots.</strong> Phrust limits how many FastCGI requests it can send at once. All three PHP-FPM paths use the same four PHP children. With 64 slots, more requests can wait at PHP-FPM.</p>
+  <p><strong>Four resident workers.</strong> Each Phrust process boots the application once and resets request state between calls. This path bypasses PHP-FPM and changes how PHP runs.</p>
+  <p><strong>Same request.</strong> Two nginx workers serve <code>GET /bench-whoami</code>. nginx connects to Phrust over local HTTP/1.1 with keep-alive. Both nginx and Phrust talk to PHP-FPM over a Unix socket.</p>
+  <p><strong>Reading the numbers.</strong> Values are medians of four runs. Percentages compare those medians. p50 is the median response time. At p95, 95% of requests finished within that time. CPU sums time spent by nginx and the active backends, excluding the load generator.</p>
+</aside>
+</main>
+<script type="application/json" id="medians">{"tiny": {"fpm": {"rps": 145363.07023574933, "p50_us": 32.0, "p95_ms": 0.5255000000000001, "cpu_us": 27.969749999999998}, "gateway4": {"rps": 75507.56945104207, "p50_us": 48.5, "p95_ms": 0.913, "cpu_us": 52.40405}, "gateway64": {"rps": 76578.79817945746, "p50_us": 49.0, "p95_ms": 0.9425, "cpu_us": 50.52655}, "worker": {"rps": 107900.31101523829, "p50_us": 37.5, "p95_ms": 0.6739999999999999, "cpu_us": 34.0548}}, "symfony": {"fpm": {"rps": 4786.361055139805, "p50_us": 1073.0, "p95_ms": 14.212499999999999, "cpu_us": 834.89775}, "gateway4": {"rps": 4895.814428863963, "p50_us": 1158.5, "p95_ms": 14.123999999999999, "cpu_us": 860.1596}, "gateway64": {"rps": 4842.1418168421715, "p50_us": 1123.0, "p95_ms": 14.6975, "cpu_us": 869.8380500000001}, "worker": {"rps": 26733.043348621584, "p50_us": 172.0, "p95_ms": 2.899, "cpu_us": 165.46045}}, "laravel": {"fpm": {"rps": 3541.769808782209, "p50_us": 1276.5, "p95_ms": 19.718, "cpu_us": 1126.98585}, "gateway4": {"rps": 3653.512084143097, "p50_us": 1503.5, "p95_ms": 18.569499999999998, "cpu_us": 1147.9250000000002}, "gateway64": {"rps": 3545.8919022334503, "p50_us": 1480.0, "p95_ms": 21.544, "cpu_us": 1169.79105}, "worker": {"rps": 12419.322120291074, "p50_us": 418.0, "p95_ms": 6.5615, "cpu_us": 340.80035}}}</script>
+<script>
+const data = JSON.parse(document.getElementById('medians').textContent);
+const apps = [
+  ['tiny', 'Plain PHP', 'Two-byte “ok” response'],
+  ['symfony', 'Symfony', 'Anonymous user lookup'],
+  ['laravel', 'Laravel', 'Anonymous user lookup']
+];
+const paths = [
+  ['fpm', 'nginx → PHP-FPM'],
+  ['gateway4', 'nginx → Phrust → PHP-FPM · 4 slots'],
+  ['gateway64', 'nginx → Phrust → PHP-FPM · 64 slots'],
+  ['worker', 'nginx → Phrust → resident workers']
+];
+const metrics = {
+  rps: ['Requests/s at 64 clients', 0],
+  p50_us: ['p50 in µs at 1 client', 1],
+  p95_ms: ['p95 in ms at 64 clients', 3],
+  cpu_us: ['Server CPU in µs/req at 64 clients', 2]
+};
+const percent = new Intl.NumberFormat('en-US', {style: 'percent', signDisplay: 'exceptZero', maximumFractionDigits: 1});
+function element(tag, text = '', className = '') {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  node.className = className;
+  return node;
+}
+function draw() {
+  const key = document.querySelector('input:checked').value;
+  const [title, digits] = metrics[key];
+  const format = new Intl.NumberFormat('en-US', {minimumFractionDigits: digits, maximumFractionDigits: digits});
+  const summary = document.getElementById('metric');
+  const charts = document.getElementById('charts');
+  charts.replaceChildren();
+  if (!apps.every(([app]) => paths.every(([path]) => data[app]?.[path]?.[key] > 0))) {
+    summary.textContent = 'No complete measurements for this metric.';
+    return;
+  }
+  summary.textContent = title + (key === 'rps' ? ' · Higher is better.' : ' · Lower is better.') +
+    ' Each workload has its own scale from zero. Changes are relative to direct PHP-FPM.';
+  for (const [app, name, description] of apps) {
+    const values = data[app];
+    const direct = values.fpm[key];
+    const max = Math.max(...paths.map(([path]) => values[path][key]));
+    const section = element('section');
+    const heading = element('h2', name);
+    heading.append(element('small', description));
+    const list = element('dl');
+    for (const [path, label] of paths) {
+      const current = values[path][key];
+      const row = element('div');
+      const track = element('dd', '', 'track');
+      track.setAttribute('aria-hidden', 'true');
+      const bar = element('span');
+      bar.style.width = (100 * current / max) + '%';
+      bar.style.backgroundColor = 'var(--' + path + ')';
+      track.append(bar);
+      const value = element('dd', format.format(current), 'value');
+      value.prepend(element('span', title + ' ', 'sr'));
+      const delta = element('dd', path === 'fpm' ? 'Baseline' : percent.format(current / direct - 1), 'delta');
+      if (path !== 'fpm') delta.append(element('span', ' vs direct PHP-FPM', 'sr'));
+      row.append(element('dt', label), track, value, delta);
+      list.append(row);
+    }
+    section.append(heading, list);
+    charts.append(section);
+  }
+}
+document.querySelector('fieldset').addEventListener('change', draw);
+draw();
+</script>
+</body>
+</html>

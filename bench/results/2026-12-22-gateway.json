@@ -1,0 +1,3834 @@
+{
+  "started": "2026-12-22T07:52:43.690973+00:00",
+  "cpu": "Intel(R) Core(TM) Ultra 7 265K",
+  "server_cpus": "0-7",
+  "client_cpus": "8-15",
+  "kernel": "7.0.0-48-generic",
+  "nginx": "nginx version: nginx/1.30.8",
+  "phrust": "phrust 1.1.0-dev",
+  "binary_sha256": "696672b537f38598d952a8ce7c7967d702d635314857508a46b1bccb905b9889",
+  "client_sha256": "57ae6b6ecb1ecaa1367601c582832cfa9d981b66a981f49da1ea6eb6fd9f0fee",
+  "clock_ticks": 100,
+  "seconds": 6,
+  "serial": 2,
+  "warmup": 1,
+  "blocks": 1,
+  "image": "sha256:455e113cfb32a0e3b533aa7e5d1be2edcf141bc39d3c9dc0d76a00e30ace92c4",
+  "php_overrides": "opcache.enable=1\nopcache.enable_cli=1\nopcache.jit=disable\nopcache.jit_buffer_size=0\nopcache.memory_consumption=512\nopcache.max_accelerated_files=60000\nopcache.validate_timestamps=0\nopcache.file_update_protection=0\nmemory_limit=1024M\nrealpath_cache_size=10M\nrealpath_cache_ttl=7200\ndisplay_errors=0\nlog_errors=1\nhtml_errors=0\nregister_argc_argv=0\nauto_globals_jit=0\noutput_buffering=0\nimplicit_flush=1\nmax_execution_time=0\nsession.save_path=/tmp\n",
+  "workloads": [
+    "tiny",
+    "symfony",
+    "laravel"
+  ],
+  "apps": {
+    "tiny": {
+      "version": null,
+      "path": "/bench-whoami",
+      "expected_body": "ok",
+      "php": {
+        "version": "8.5.13",
+        "zts": false,
+        "extensions": [
+          "Core",
+          "PDO",
+          "Phar",
+          "Reflection",
+          "SPL",
+          "SimpleXML",
+          "Zend OPcache",
+          "bcmath",
+          "bz2",
+          "calendar",
+          "cgi-fcgi",
+          "ctype",
+          "curl",
+          "date",
+          "dom",
+          "exif",
+          "fileinfo",
+          "filter",
+          "ftp",
+          "gd",
+          "gettext",
+          "hash",
+          "iconv",
+          "intl",
+          "json",
+          "lexbor",
+          "libxml",
+          "mbstring",
+          "mysqli",
+          "mysqlnd",
+          "openssl",
+          "pcre",
+          "pdo_mysql",
+          "pdo_sqlite",
+          "posix",
+          "random",
+          "session",
+          "shmop",
+          "soap",
+          "sockets",
+          "sodium",
+          "sqlite3",
+          "standard",
+          "sysvmsg",
+          "sysvsem",
+          "sysvshm",
+          "tokenizer",
+          "uri",
+          "xml",
+          "xmlreader",
+          "xmlwriter",
+          "xsl",
+          "zip",
+          "zlib"
+        ],
+        "opcache": true,
+        "jit": false,
+        "ini": [
+          "1024M",
+          "0",
+          "0",
+          "0"
+        ]
+      },
+      "worker_extensions": [
+        "Core",
+        "PDO",
+        "Phar",
+        "Reflection",
+        "SPL",
+        "SimpleXML",
+        "Zend OPcache",
+        "bcmath",
+        "bz2",
+        "calendar",
+        "ctype",
+        "curl",
+        "date",
+        "dom",
+        "exif",
+        "fileinfo",
+        "filter",
+        "ftp",
+        "gd",
+        "gettext",
+        "hash",
+        "iconv",
+        "intl",
+        "json",
+        "lexbor",
+        "libxml",
+        "mbstring",
+        "mysqli",
+        "mysqlnd",
+        "openssl",
+        "pcre",
+        "pdo_mysql",
+        "pdo_sqlite",
+        "phrust",
+        "posix",
+        "random",
+        "session",
+        "shmop",
+        "soap",
+        "sockets",
+        "sodium",
+        "sqlite3",
+        "standard",
+        "sysvmsg",
+        "sysvsem",
+        "sysvshm",
+        "tokenizer",
+        "uri",
+        "xml",
+        "xmlreader",
+        "xmlwriter",
+        "xsl",
+        "zip",
+        "zlib"
+      ],
+      "route_sha256": "6f9322991743aef887f6e9c57323bde526ab044bbbb23cde84ad4975dcc281bc",
+      "lock_sha256": null,
+      "controller_sha256": "6f9322991743aef887f6e9c57323bde526ab044bbbb23cde84ad4975dcc281bc",
+      "worker_sha256": "a47242fb78e0ec4ae6061d6158a32504ab0853dd0c12981dba6bd87f2c4322d0"
+    },
+    "symfony": {
+      "version": "v7.4.27",
+      "path": "/bench-whoami",
+      "expected_body": "user=anonymous\n",
+      "php": {
+        "version": "8.5.13",
+        "zts": false,
+        "extensions": [
+          "Core",
+          "PDO",
+          "Phar",
+          "Reflection",
+          "SPL",
+          "SimpleXML",
+          "Zend OPcache",
+          "bcmath",
+          "bz2",
+          "calendar",
+          "cgi-fcgi",
+          "ctype",
+          "curl",
+          "date",
+          "dom",
+          "exif",
+          "fileinfo",
+          "filter",
+          "ftp",
+          "gd",
+          "gettext",
+          "hash",
+          "iconv",
+          "intl",
+          "json",
+          "lexbor",
+          "libxml",
+          "mbstring",
+          "mysqli",
+          "mysqlnd",
+          "openssl",
+          "pcre",
+          "pdo_mysql",
+          "pdo_sqlite",
+          "posix",
+          "random",
+          "session",
+          "shmop",
+          "soap",
+          "sockets",
+          "sodium",
+          "sqlite3",
+          "standard",
+          "sysvmsg",
+          "sysvsem",
+          "sysvshm",
+          "tokenizer",
+          "uri",
+          "xml",
+          "xmlreader",
+          "xmlwriter",
+          "xsl",
+          "zip",
+          "zlib"
+        ],
+        "opcache": true,
+        "jit": false,
+        "ini": [
+          "1024M",
+          "0",
+          "0",
+          "0"
+        ]
+      },
+      "worker_extensions": [
+        "Core",
+        "PDO",
+        "Phar",
+        "Reflection",
+        "SPL",
+        "SimpleXML",
+        "Zend OPcache",
+        "bcmath",
+        "bz2",
+        "calendar",
+        "ctype",
+        "curl",
+        "date",
+        "dom",
+        "exif",
+        "fileinfo",
+        "filter",
+        "ftp",
+        "gd",
+        "gettext",
+        "hash",
+        "iconv",
+        "intl",
+        "json",
+        "lexbor",
+        "libxml",
+        "mbstring",
+        "mysqli",
+        "mysqlnd",
+        "openssl",
+        "pcre",
+        "pdo_mysql",
+        "pdo_sqlite",
+        "phrust",
+        "posix",
+        "random",
+        "session",
+        "shmop",
+        "soap",
+        "sockets",
+        "sodium",
+        "sqlite3",
+        "standard",
+        "sysvmsg",
+        "sysvsem",
+        "sysvshm",
+        "tokenizer",
+        "uri",
+        "xml",
+        "xmlreader",
+        "xmlwriter",
+        "xsl",
+        "zip",
+        "zlib"
+      ],
+      "route_sha256": "1a38c8ed098a407d31b8f485c27e1154908061f4c613a290d67f1476c053a509",
+      "lock_sha256": "753c8edcad737103b407eff95d9aca2552b6be95c2dd93825d492828049ce2a3",
+      "controller_sha256": "c0696c30e0f1a223481e55a8078c5ebc600cf301b2cc9426c12f52ff8ffb861d",
+      "worker_sha256": "f0c03316676f95f5aa6b5229a3a7a2a87e979475c8b1b702da83f936961d82f7"
+    },
+    "laravel": {
+      "version": "v13.48.0",
+      "path": "/bench-whoami",
+      "expected_body": "user=anonymous\n",
+      "php": {
+        "version": "8.5.13",
+        "zts": false,
+        "extensions": [
+          "Core",
+          "PDO",
+          "Phar",
+          "Reflection",
+          "SPL",
+          "SimpleXML",
+          "Zend OPcache",
+          "bcmath",
+          "bz2",
+          "calendar",
+          "cgi-fcgi",
+          "ctype",
+          "curl",
+          "date",
+          "dom",
+          "exif",
+          "fileinfo",
+          "filter",
+          "ftp",
+          "gd",
+          "gettext",
+          "hash",
+          "iconv",
+          "intl",
+          "json",
+          "lexbor",
+          "libxml",
+          "mbstring",
+          "mysqli",
+          "mysqlnd",
+          "openssl",
+          "pcre",
+          "pdo_mysql",
+          "pdo_sqlite",
+          "posix",
+          "random",
+          "session",
+          "shmop",
+          "soap",
+          "sockets",
+          "sodium",
+          "sqlite3",
+          "standard",
+          "sysvmsg",
+          "sysvsem",
+          "sysvshm",
+          "tokenizer",
+          "uri",
+          "xml",
+          "xmlreader",
+          "xmlwriter",
+          "xsl",
+          "zip",
+          "zlib"
+        ],
+        "opcache": true,
+        "jit": false,
+        "ini": [
+          "1024M",
+          "0",
+          "0",
+          "0"
+        ]
+      },
+      "worker_extensions": [
+        "Core",
+        "PDO",
+        "Phar",
+        "Reflection",
+        "SPL",
+        "SimpleXML",
+        "Zend OPcache",
+        "bcmath",
+        "bz2",
+        "calendar",
+        "ctype",
+        "curl",
+        "date",
+        "dom",
+        "exif",
+        "fileinfo",
+        "filter",
+        "ftp",
+        "gd",
+        "gettext",
+        "hash",
+        "iconv",
+        "intl",
+        "json",
+        "lexbor",
+        "libxml",
+        "mbstring",
+        "mysqli",
+        "mysqlnd",
+        "openssl",
+        "pcre",
+        "pdo_mysql",
+        "pdo_sqlite",
+        "phrust",
+        "posix",
+        "random",
+        "session",
+        "shmop",
+        "soap",
+        "sockets",
+        "sodium",
+        "sqlite3",
+        "standard",
+        "sysvmsg",
+        "sysvsem",
+        "sysvshm",
+        "tokenizer",
+        "uri",
+        "xml",
+        "xmlreader",
+        "xmlwriter",
+        "xsl",
+        "zip",
+        "zlib"
+      ],
+      "route_sha256": "0a656bdaba6de1f0474aac8924c1cd5b411b726f39772e7369d5f6ab46c4e4b0",
+      "lock_sha256": "8e6ab3c1052712b4c9b4f74a1a85df23a9854cfb645996850840eb89b0418e11",
+      "controller_sha256": "eba77cba39695b6bd091fe5211d481f7ebb2ce2d8d26230b5a609465d0a4aff9",
+      "worker_sha256": "a2912e2793d64670f1f91782857b18e96ca090406d97c38ffef406202cfc81ad"
+    }
+  },
+  "runs": [
+    {
+      "app": "tiny",
+      "clients": 1,
+      "mode": "fpm",
+      "round": 1,
+      "position": 1,
+      "backend_requests": {
+        "fpm": 56298,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 30.9069,
+      "component_cpu_us": {
+        "nginx": 14.3877,
+        "fpm": 16.5192
+      },
+      "ticks": {
+        "nginx": 81,
+        "fpm": 93
+      },
+      "pss_mib": 27.852,
+      "component_pss_kib": {
+        "nginx": 6490,
+        "fpm": 22030
+      },
+      "bytes": 112596,
+      "p50_ms": 0.032,
+      "p95_ms": 0.038,
+      "p99_ms": 0.091,
+      "requests": 56298,
+      "rps": 28148.756569553185,
+      "seconds": 2.000017296
+    },
+    {
+      "app": "tiny",
+      "clients": 1,
+      "mode": "gateway4",
+      "round": 1,
+      "position": 2,
+      "backend_requests": {
+        "fpm": 35085,
+        "gateway4": 35085,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 51.874,
+      "component_cpu_us": {
+        "nginx": 9.4057,
+        "fpm": 18.5264,
+        "gateway4": 23.9419
+      },
+      "ticks": {
+        "nginx": 33,
+        "fpm": 65,
+        "gateway4": 84
+      },
+      "pss_mib": 49.033,
+      "component_pss_kib": {
+        "nginx": 6490,
+        "fpm": 22073,
+        "gateway4": 21647
+      },
+      "bytes": 70170,
+      "p50_ms": 0.048,
+      "p95_ms": 0.063,
+      "p99_ms": 0.236,
+      "requests": 35085,
+      "rps": 17542.05688764302,
+      "seconds": 2.00005052
+    },
+    {
+      "app": "tiny",
+      "clients": 1,
+      "mode": "worker",
+      "round": 1,
+      "position": 3,
+      "backend_requests": {
+        "fpm": 0,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 43028
+      },
+      "cpu_us": 35.0935,
+      "component_cpu_us": {
+        "nginx": 9.0639,
+        "worker": 26.0296
+      },
+      "ticks": {
+        "nginx": 39,
+        "worker": 112
+      },
+      "pss_mib": 30.268,
+      "component_pss_kib": {
+        "nginx": 6490,
+        "worker": 24504
+      },
+      "bytes": 86056,
+      "p50_ms": 0.037,
+      "p95_ms": 0.047,
+      "p99_ms": 0.232,
+      "requests": 43028,
+      "rps": 21512.271166327715,
+      "seconds": 2.00016073
+    },
+    {
+      "app": "tiny",
+      "clients": 1,
+      "mode": "gateway64",
+      "round": 1,
+      "position": 4,
+      "backend_requests": {
+        "fpm": 32938,
+        "gateway4": 0,
+        "gateway64": 32938,
+        "worker": 0
+      },
+      "cpu_us": 51.6121,
+      "component_cpu_us": {
+        "nginx": 9.108,
+        "fpm": 18.5196,
+        "gateway64": 23.9845
+      },
+      "ticks": {
+        "nginx": 30,
+        "fpm": 61,
+        "gateway64": 79
+      },
+      "pss_mib": 53.107,
+      "component_pss_kib": {
+        "nginx": 6490,
+        "fpm": 22153,
+        "gateway64": 25739
+      },
+      "bytes": 65876,
+      "p50_ms": 0.049,
+      "p95_ms": 0.063,
+      "p99_ms": 0.247,
+      "requests": 32938,
+      "rps": 16468.738830505255,
+      "seconds": 2.000031717
+    },
+    {
+      "app": "tiny",
+      "clients": 64,
+      "mode": "fpm",
+      "round": 1,
+      "position": 1,
+      "backend_requests": {
+        "fpm": 639990,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 27.8598,
+      "component_cpu_us": {
+        "nginx": 12.0939,
+        "fpm": 15.7659
+      },
+      "ticks": {
+        "nginx": 774,
+        "fpm": 1009
+      },
+      "pss_mib": 28.089,
+      "component_pss_kib": {
+        "nginx": 6610,
+        "fpm": 22153
+      },
+      "bytes": 1279980,
+      "p50_ms": 0.546,
+      "p95_ms": 0.753,
+      "p99_ms": 1.909,
+      "requests": 639990,
+      "rps": 106655.63551077057,
+      "seconds": 6.000526807
+    },
+    {
+      "app": "tiny",
+      "clients": 64,
+      "mode": "gateway4",
+      "round": 1,
+      "position": 2,
+      "backend_requests": {
+        "fpm": 446135,
+        "gateway4": 446135,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 52.4505,
+      "component_cpu_us": {
+        "nginx": 8.0917,
+        "fpm": 17.9318,
+        "gateway4": 26.427
+      },
+      "ticks": {
+        "nginx": 361,
+        "fpm": 800,
+        "gateway4": 1179
+      },
+      "pss_mib": 49.719,
+      "component_pss_kib": {
+        "nginx": 6666,
+        "fpm": 22153,
+        "gateway4": 22093
+      },
+      "bytes": 892270,
+      "p50_ms": 0.855,
+      "p95_ms": 0.929,
+      "p99_ms": 1.009,
+      "requests": 446135,
+      "rps": 74347.08090997147,
+      "seconds": 6.000706343
+    },
+    {
+      "app": "tiny",
+      "clients": 64,
+      "mode": "worker",
+      "round": 1,
+      "position": 3,
+      "backend_requests": {
+        "fpm": 0,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 650589
+      },
+      "cpu_us": 34.7531,
+      "component_cpu_us": {
+        "nginx": 8.1772,
+        "worker": 26.5759
+      },
+      "ticks": {
+        "nginx": 532,
+        "worker": 1729
+      },
+      "pss_mib": 31.108,
+      "component_pss_kib": {
+        "nginx": 6674,
+        "worker": 25181
+      },
+      "bytes": 1301178,
+      "p50_ms": 0.583,
+      "p95_ms": 0.655,
+      "p99_ms": 0.749,
+      "requests": 650589,
+      "rps": 108423.87727737865,
+      "seconds": 6.000421829
+    },
+    {
+      "app": "tiny",
+      "clients": 64,
+      "mode": "gateway64",
+      "round": 1,
+      "position": 4,
+      "backend_requests": {
+        "fpm": 464543,
+        "gateway4": 0,
+        "gateway64": 464543,
+        "worker": 0
+      },
+      "cpu_us": 49.8769,
+      "component_cpu_us": {
+        "nginx": 8.4384,
+        "fpm": 16.1664,
+        "gateway64": 25.2721
+      },
+      "ticks": {
+        "nginx": 392,
+        "fpm": 751,
+        "gateway64": 1174
+      },
+      "pss_mib": 53.455,
+      "component_pss_kib": {
+        "nginx": 6670,
+        "fpm": 22153,
+        "gateway64": 25915
+      },
+      "bytes": 929086,
+      "p50_ms": 0.819,
+      "p95_ms": 0.917,
+      "p99_ms": 1.043,
+      "requests": 464543,
+      "rps": 77417.09971012619,
+      "seconds": 6.000521871
+    },
+    {
+      "app": "tiny",
+      "clients": 1,
+      "mode": "gateway4",
+      "round": 2,
+      "position": 1,
+      "backend_requests": {
+        "fpm": 36748,
+        "gateway4": 36748,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 52.2478,
+      "component_cpu_us": {
+        "nginx": 9.7965,
+        "fpm": 18.7765,
+        "gateway4": 23.6748
+      },
+      "ticks": {
+        "nginx": 36,
+        "fpm": 69,
+        "gateway4": 87
+      },
+      "pss_mib": 49.633,
+      "component_pss_kib": {
+        "nginx": 6670,
+        "fpm": 22153,
+        "gateway4": 22001
+      },
+      "bytes": 73496,
+      "p50_ms": 0.049,
+      "p95_ms": 0.063,
+      "p99_ms": 0.213,
+      "requests": 36748,
+      "rps": 18373.4357609745,
+      "seconds": 2.000061419
+    },
+    {
+      "app": "tiny",
+      "clients": 1,
+      "mode": "gateway64",
+      "round": 2,
+      "position": 2,
+      "backend_requests": {
+        "fpm": 36677,
+        "gateway4": 0,
+        "gateway64": 36677,
+        "worker": 0
+      },
+      "cpu_us": 52.6216,
+      "component_cpu_us": {
+        "nginx": 9.5428,
+        "fpm": 18.8129,
+        "gateway64": 24.2659
+      },
+      "ticks": {
+        "nginx": 35,
+        "fpm": 69,
+        "gateway64": 89
+      },
+      "pss_mib": 53.455,
+      "component_pss_kib": {
+        "nginx": 6670,
+        "fpm": 22153,
+        "gateway64": 25915
+      },
+      "bytes": 73354,
+      "p50_ms": 0.049,
+      "p95_ms": 0.064,
+      "p99_ms": 0.207,
+      "requests": 36677,
+      "rps": 18338.342987107342,
+      "seconds": 2.000017124
+    },
+    {
+      "app": "tiny",
+      "clients": 1,
+      "mode": "fpm",
+      "round": 2,
+      "position": 3,
+      "backend_requests": {
+        "fpm": 56321,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 32.1373,
+      "component_cpu_us": {
+        "nginx": 14.737,
+        "fpm": 17.4003
+      },
+      "ticks": {
+        "nginx": 83,
+        "fpm": 98
+      },
+      "pss_mib": 28.147,
+      "component_pss_kib": {
+        "nginx": 6670,
+        "fpm": 22153
+      },
+      "bytes": 112642,
+      "p50_ms": 0.032,
+      "p95_ms": 0.041,
+      "p99_ms": 0.083,
+      "requests": 56321,
+      "rps": 28160.19947435121,
+      "seconds": 2.000021344
+    },
+    {
+      "app": "tiny",
+      "clients": 1,
+      "mode": "worker",
+      "round": 2,
+      "position": 4,
+      "backend_requests": {
+        "fpm": 0,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 47151
+      },
+      "cpu_us": 35.8423,
+      "component_cpu_us": {
+        "nginx": 9.3317,
+        "worker": 26.5106
+      },
+      "ticks": {
+        "nginx": 44,
+        "worker": 125
+      },
+      "pss_mib": 30.87,
+      "component_pss_kib": {
+        "nginx": 6670,
+        "worker": 24941
+      },
+      "bytes": 94302,
+      "p50_ms": 0.038,
+      "p95_ms": 0.048,
+      "p99_ms": 0.17,
+      "requests": 47151,
+      "rps": 23575.049940509114,
+      "seconds": 2.000038181
+    },
+    {
+      "app": "tiny",
+      "clients": 64,
+      "mode": "gateway4",
+      "round": 2,
+      "position": 1,
+      "backend_requests": {
+        "fpm": 448386,
+        "gateway4": 448386,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 54.5512,
+      "component_cpu_us": {
+        "nginx": 8.8986,
+        "fpm": 19.559,
+        "gateway4": 26.0936
+      },
+      "ticks": {
+        "nginx": 399,
+        "fpm": 877,
+        "gateway4": 1170
+      },
+      "pss_mib": 50.168,
+      "component_pss_kib": {
+        "nginx": 6710,
+        "fpm": 22153,
+        "gateway4": 22509
+      },
+      "bytes": 896772,
+      "p50_ms": 0.844,
+      "p95_ms": 0.937,
+      "p99_ms": 1.121,
+      "requests": 448386,
+      "rps": 74721.98601284665,
+      "seconds": 6.000723802
+    },
+    {
+      "app": "tiny",
+      "clients": 64,
+      "mode": "gateway64",
+      "round": 2,
+      "position": 2,
+      "backend_requests": {
+        "fpm": 454247,
+        "gateway4": 0,
+        "gateway64": 454247,
+        "worker": 0
+      },
+      "cpu_us": 51.8441,
+      "component_cpu_us": {
+        "nginx": 8.9159,
+        "fpm": 17.3034,
+        "gateway64": 25.6248
+      },
+      "ticks": {
+        "nginx": 405,
+        "fpm": 786,
+        "gateway64": 1164
+      },
+      "pss_mib": 53.541,
+      "component_pss_kib": {
+        "nginx": 6714,
+        "fpm": 22153,
+        "gateway64": 25959
+      },
+      "bytes": 908494,
+      "p50_ms": 0.834,
+      "p95_ms": 0.963,
+      "p99_ms": 1.104,
+      "requests": 454247,
+      "rps": 75700.88960615014,
+      "seconds": 6.000550355
+    },
+    {
+      "app": "tiny",
+      "clients": 64,
+      "mode": "fpm",
+      "round": 2,
+      "position": 3,
+      "backend_requests": {
+        "fpm": 919573,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 27.9587,
+      "component_cpu_us": {
+        "nginx": 12.1361,
+        "fpm": 15.8226
+      },
+      "ticks": {
+        "nginx": 1116,
+        "fpm": 1455
+      },
+      "pss_mib": 28.229,
+      "component_pss_kib": {
+        "nginx": 6754,
+        "fpm": 22153
+      },
+      "bytes": 1839146,
+      "p50_ms": 0.4,
+      "p95_ms": 0.511,
+      "p99_ms": 0.654,
+      "requests": 919573,
+      "rps": 153244.02681364334,
+      "seconds": 6.000710234
+    },
+    {
+      "app": "tiny",
+      "clients": 64,
+      "mode": "worker",
+      "round": 2,
+      "position": 4,
+      "backend_requests": {
+        "fpm": 0,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 644350
+      },
+      "cpu_us": 33.4756,
+      "component_cpu_us": {
+        "nginx": 7.8218,
+        "worker": 25.6538
+      },
+      "ticks": {
+        "nginx": 504,
+        "worker": 1653
+      },
+      "pss_mib": 31.526,
+      "component_pss_kib": {
+        "nginx": 6754,
+        "worker": 25529
+      },
+      "bytes": 1288700,
+      "p50_ms": 0.582,
+      "p95_ms": 0.693,
+      "p99_ms": 0.874,
+      "requests": 644350,
+      "rps": 107376.74475309794,
+      "seconds": 6.000833807
+    },
+    {
+      "app": "tiny",
+      "clients": 1,
+      "mode": "gateway64",
+      "round": 3,
+      "position": 1,
+      "backend_requests": {
+        "fpm": 38313,
+        "gateway4": 0,
+        "gateway64": 38313,
+        "worker": 0
+      },
+      "cpu_us": 49.8525,
+      "component_cpu_us": {
+        "nginx": 9.1353,
+        "fpm": 17.7485,
+        "gateway64": 22.9687
+      },
+      "ticks": {
+        "nginx": 35,
+        "fpm": 68,
+        "gateway64": 88
+      },
+      "pss_mib": 53.58,
+      "component_pss_kib": {
+        "nginx": 6754,
+        "fpm": 22153,
+        "gateway64": 25959
+      },
+      "bytes": 76626,
+      "p50_ms": 0.048,
+      "p95_ms": 0.056,
+      "p99_ms": 0.185,
+      "requests": 38313,
+      "rps": 19155.91315860039,
+      "seconds": 2.00006127
+    },
+    {
+      "app": "tiny",
+      "clients": 1,
+      "mode": "worker",
+      "round": 3,
+      "position": 2,
+      "backend_requests": {
+        "fpm": 0,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 47531
+      },
+      "cpu_us": 33.6622,
+      "component_cpu_us": {
+        "nginx": 9.0467,
+        "worker": 24.6155
+      },
+      "ticks": {
+        "nginx": 43,
+        "worker": 117
+      },
+      "pss_mib": 31.526,
+      "component_pss_kib": {
+        "nginx": 6754,
+        "worker": 25529
+      },
+      "bytes": 95062,
+      "p50_ms": 0.037,
+      "p95_ms": 0.043,
+      "p99_ms": 0.212,
+      "requests": 47531,
+      "rps": 23765.02136058729,
+      "seconds": 2.000040281
+    },
+    {
+      "app": "tiny",
+      "clients": 1,
+      "mode": "gateway4",
+      "round": 3,
+      "position": 3,
+      "backend_requests": {
+        "fpm": 37401,
+        "gateway4": 37401,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 51.0681,
+      "component_cpu_us": {
+        "nginx": 9.358,
+        "fpm": 18.4487,
+        "gateway4": 23.2614
+      },
+      "ticks": {
+        "nginx": 35,
+        "fpm": 69,
+        "gateway4": 87
+      },
+      "pss_mib": 50.152,
+      "component_pss_kib": {
+        "nginx": 6754,
+        "fpm": 22153,
+        "gateway4": 22449
+      },
+      "bytes": 74802,
+      "p50_ms": 0.048,
+      "p95_ms": 0.059,
+      "p99_ms": 0.218,
+      "requests": 37401,
+      "rps": 18700.123884408313,
+      "seconds": 2.000040226
+    },
+    {
+      "app": "tiny",
+      "clients": 1,
+      "mode": "fpm",
+      "round": 3,
+      "position": 4,
+      "backend_requests": {
+        "fpm": 58220,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 31.089,
+      "component_cpu_us": {
+        "nginx": 14.2563,
+        "fpm": 16.8327
+      },
+      "ticks": {
+        "nginx": 83,
+        "fpm": 98
+      },
+      "pss_mib": 28.229,
+      "component_pss_kib": {
+        "nginx": 6754,
+        "fpm": 22153
+      },
+      "bytes": 116440,
+      "p50_ms": 0.031,
+      "p95_ms": 0.036,
+      "p99_ms": 0.091,
+      "requests": 58220,
+      "rps": 29109.407507119602,
+      "seconds": 2.000040708
+    },
+    {
+      "app": "tiny",
+      "clients": 64,
+      "mode": "gateway64",
+      "round": 3,
+      "position": 1,
+      "backend_requests": {
+        "fpm": 464396,
+        "gateway4": 0,
+        "gateway64": 464396,
+        "worker": 0
+      },
+      "cpu_us": 50.0219,
+      "component_cpu_us": {
+        "nginx": 8.4841,
+        "fpm": 16.3223,
+        "gateway64": 25.2155
+      },
+      "ticks": {
+        "nginx": 394,
+        "fpm": 758,
+        "gateway64": 1171
+      },
+      "pss_mib": 53.631,
+      "component_pss_kib": {
+        "nginx": 6754,
+        "fpm": 22153,
+        "gateway64": 26011
+      },
+      "bytes": 928792,
+      "p50_ms": 0.818,
+      "p95_ms": 0.922,
+      "p99_ms": 1.049,
+      "requests": 464396,
+      "rps": 77393.0753034666,
+      "seconds": 6.000485162
+    },
+    {
+      "app": "tiny",
+      "clients": 64,
+      "mode": "worker",
+      "round": 3,
+      "position": 2,
+      "backend_requests": {
+        "fpm": 0,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 660732
+      },
+      "cpu_us": 33.4023,
+      "component_cpu_us": {
+        "nginx": 7.5976,
+        "worker": 25.8047
+      },
+      "ticks": {
+        "nginx": 502,
+        "worker": 1705
+      },
+      "pss_mib": 31.573,
+      "component_pss_kib": {
+        "nginx": 6842,
+        "worker": 25489
+      },
+      "bytes": 1321464,
+      "p50_ms": 0.575,
+      "p95_ms": 0.642,
+      "p99_ms": 0.716,
+      "requests": 660732,
+      "rps": 110113.3224829173,
+      "seconds": 6.000472832
+    },
+    {
+      "app": "tiny",
+      "clients": 64,
+      "mode": "gateway4",
+      "round": 3,
+      "position": 3,
+      "backend_requests": {
+        "fpm": 457814,
+        "gateway4": 457814,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 52.3576,
+      "component_cpu_us": {
+        "nginx": 8.4314,
+        "fpm": 18.1515,
+        "gateway4": 25.7747
+      },
+      "ticks": {
+        "nginx": 386,
+        "fpm": 831,
+        "gateway4": 1180
+      },
+      "pss_mib": 50.305,
+      "component_pss_kib": {
+        "nginx": 6854,
+        "fpm": 22153,
+        "gateway4": 22505
+      },
+      "bytes": 915628,
+      "p50_ms": 0.833,
+      "p95_ms": 0.897,
+      "p99_ms": 0.963,
+      "requests": 457814,
+      "rps": 76293.15288923749,
+      "seconds": 6.000721987
+    },
+    {
+      "app": "tiny",
+      "clients": 64,
+      "mode": "fpm",
+      "round": 3,
+      "position": 4,
+      "backend_requests": {
+        "fpm": 863448,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 27.9808,
+      "component_cpu_us": {
+        "nginx": 12.1605,
+        "fpm": 15.8203
+      },
+      "ticks": {
+        "nginx": 1050,
+        "fpm": 1366
+      },
+      "pss_mib": 28.187,
+      "component_pss_kib": {
+        "nginx": 6710,
+        "fpm": 22153
+      },
+      "bytes": 1726896,
+      "p50_ms": 0.435,
+      "p95_ms": 0.528,
+      "p99_ms": 0.638,
+      "requests": 863448,
+      "rps": 143898.14938023512,
+      "seconds": 6.000410733
+    },
+    {
+      "app": "tiny",
+      "clients": 1,
+      "mode": "worker",
+      "round": 4,
+      "position": 1,
+      "backend_requests": {
+        "fpm": 0,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 47375
+      },
+      "cpu_us": 35.0396,
+      "component_cpu_us": {
+        "nginx": 9.2876,
+        "worker": 25.752
+      },
+      "ticks": {
+        "nginx": 44,
+        "worker": 122
+      },
+      "pss_mib": 31.022,
+      "component_pss_kib": {
+        "nginx": 6710,
+        "worker": 25057
+      },
+      "bytes": 94750,
+      "p50_ms": 0.038,
+      "p95_ms": 0.046,
+      "p99_ms": 0.179,
+      "requests": 47375,
+      "rps": 23687.045706150402,
+      "seconds": 2.000038358
+    },
+    {
+      "app": "tiny",
+      "clients": 1,
+      "mode": "fpm",
+      "round": 4,
+      "position": 2,
+      "backend_requests": {
+        "fpm": 57124,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 31.3353,
+      "component_cpu_us": {
+        "nginx": 14.3547,
+        "fpm": 16.9806
+      },
+      "ticks": {
+        "nginx": 82,
+        "fpm": 97
+      },
+      "pss_mib": 28.187,
+      "component_pss_kib": {
+        "nginx": 6710,
+        "fpm": 22153
+      },
+      "bytes": 114248,
+      "p50_ms": 0.032,
+      "p95_ms": 0.039,
+      "p99_ms": 0.085,
+      "requests": 57124,
+      "rps": 28561.55673892019,
+      "seconds": 2.000031039
+    },
+    {
+      "app": "tiny",
+      "clients": 1,
+      "mode": "gateway64",
+      "round": 4,
+      "position": 3,
+      "backend_requests": {
+        "fpm": 36932,
+        "gateway4": 0,
+        "gateway64": 36932,
+        "worker": 0
+      },
+      "cpu_us": 52.7997,
+      "component_cpu_us": {
+        "nginx": 9.7476,
+        "fpm": 18.683,
+        "gateway64": 24.3691
+      },
+      "ticks": {
+        "nginx": 36,
+        "fpm": 69,
+        "gateway64": 90
+      },
+      "pss_mib": 53.564,
+      "component_pss_kib": {
+        "nginx": 6710,
+        "fpm": 22153,
+        "gateway64": 25987
+      },
+      "bytes": 73864,
+      "p50_ms": 0.049,
+      "p95_ms": 0.064,
+      "p99_ms": 0.179,
+      "requests": 36932,
+      "rps": 18465.581071362234,
+      "seconds": 2.000045374
+    },
+    {
+      "app": "tiny",
+      "clients": 1,
+      "mode": "gateway4",
+      "round": 4,
+      "position": 4,
+      "backend_requests": {
+        "fpm": 36608,
+        "gateway4": 36608,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 51.0817,
+      "component_cpu_us": {
+        "nginx": 9.2876,
+        "fpm": 18.0288,
+        "gateway4": 23.7653
+      },
+      "ticks": {
+        "nginx": 34,
+        "fpm": 66,
+        "gateway4": 87
+      },
+      "pss_mib": 49.902,
+      "component_pss_kib": {
+        "nginx": 6710,
+        "fpm": 22153,
+        "gateway4": 22237
+      },
+      "bytes": 73216,
+      "p50_ms": 0.049,
+      "p95_ms": 0.063,
+      "p99_ms": 0.224,
+      "requests": 36608,
+      "rps": 18303.781178296016,
+      "seconds": 2.00002391
+    },
+    {
+      "app": "tiny",
+      "clients": 64,
+      "mode": "worker",
+      "round": 4,
+      "position": 1,
+      "backend_requests": {
+        "fpm": 0,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 642144
+      },
+      "cpu_us": 34.634,
+      "component_cpu_us": {
+        "nginx": 8.2225,
+        "worker": 26.4115
+      },
+      "ticks": {
+        "nginx": 528,
+        "worker": 1696
+      },
+      "pss_mib": 31.265,
+      "component_pss_kib": {
+        "nginx": 6606,
+        "worker": 25409
+      },
+      "bytes": 1284288,
+      "p50_ms": 0.581,
+      "p95_ms": 0.699,
+      "p99_ms": 0.922,
+      "requests": 642144,
+      "rps": 107016.76912661591,
+      "seconds": 6.000405406
+    },
+    {
+      "app": "tiny",
+      "clients": 64,
+      "mode": "fpm",
+      "round": 4,
+      "position": 2,
+      "backend_requests": {
+        "fpm": 881036,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 28.1032,
+      "component_cpu_us": {
+        "nginx": 12.2242,
+        "fpm": 15.879
+      },
+      "ticks": {
+        "nginx": 1077,
+        "fpm": 1399
+      },
+      "pss_mib": 28.085,
+      "component_pss_kib": {
+        "nginx": 6606,
+        "fpm": 22153
+      },
+      "bytes": 1762072,
+      "p50_ms": 0.421,
+      "p95_ms": 0.523,
+      "p99_ms": 0.644,
+      "requests": 881036,
+      "rps": 146827.99109126354,
+      "seconds": 6.000463491
+    },
+    {
+      "app": "tiny",
+      "clients": 64,
+      "mode": "gateway64",
+      "round": 4,
+      "position": 3,
+      "backend_requests": {
+        "fpm": 454623,
+        "gateway4": 0,
+        "gateway64": 454623,
+        "worker": 0
+      },
+      "cpu_us": 51.0312,
+      "component_cpu_us": {
+        "nginx": 8.5345,
+        "fpm": 16.8491,
+        "gateway64": 25.6476
+      },
+      "ticks": {
+        "nginx": 388,
+        "fpm": 766,
+        "gateway64": 1166
+      },
+      "pss_mib": 53.592,
+      "component_pss_kib": {
+        "nginx": 6694,
+        "fpm": 22153,
+        "gateway64": 26031
+      },
+      "bytes": 909246,
+      "p50_ms": 0.832,
+      "p95_ms": 0.965,
+      "p99_ms": 1.134,
+      "requests": 454623,
+      "rps": 75764.52105544833,
+      "seconds": 6.000473489
+    },
+    {
+      "app": "tiny",
+      "clients": 64,
+      "mode": "gateway4",
+      "round": 4,
+      "position": 4,
+      "backend_requests": {
+        "fpm": 460165,
+        "gateway4": 460165,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 52.2855,
+      "component_cpu_us": {
+        "nginx": 8.41,
+        "fpm": 18.1891,
+        "gateway4": 25.6864
+      },
+      "ticks": {
+        "nginx": 387,
+        "fpm": 837,
+        "gateway4": 1182
+      },
+      "pss_mib": 49.891,
+      "component_pss_kib": {
+        "nginx": 6694,
+        "fpm": 22153,
+        "gateway4": 22241
+      },
+      "bytes": 920330,
+      "p50_ms": 0.829,
+      "p95_ms": 0.889,
+      "p99_ms": 0.964,
+      "requests": 460165,
+      "rps": 76686.19589068476,
+      "seconds": 6.000623641
+    },
+    {
+      "app": "symfony",
+      "clients": 1,
+      "mode": "fpm",
+      "round": 1,
+      "position": 1,
+      "backend_requests": {
+        "fpm": 1804,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 997.7827,
+      "component_cpu_us": {
+        "nginx": 83.1486,
+        "fpm": 914.6341
+      },
+      "ticks": {
+        "nginx": 15,
+        "fpm": 165
+      },
+      "pss_mib": 40.091,
+      "component_pss_kib": {
+        "nginx": 6543,
+        "fpm": 34510
+      },
+      "bytes": 27060,
+      "p50_ms": 1.105,
+      "p95_ms": 1.382,
+      "p99_ms": 1.484,
+      "requests": 1804,
+      "rps": 901.7206595637563,
+      "seconds": 2.000619572
+    },
+    {
+      "app": "symfony",
+      "clients": 1,
+      "mode": "gateway4",
+      "round": 1,
+      "position": 2,
+      "backend_requests": {
+        "fpm": 1697,
+        "gateway4": 1697,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 1025.3388,
+      "component_cpu_us": {
+        "nginx": 64.8203,
+        "fpm": 878.02,
+        "gateway4": 82.4985
+      },
+      "ticks": {
+        "nginx": 11,
+        "fpm": 149,
+        "gateway4": 14
+      },
+      "pss_mib": 61.069,
+      "component_pss_kib": {
+        "nginx": 6543,
+        "fpm": 34535,
+        "gateway4": 21457
+      },
+      "bytes": 25455,
+      "p50_ms": 1.146,
+      "p95_ms": 1.591,
+      "p99_ms": 1.759,
+      "requests": 1697,
+      "rps": 848.3065860983696,
+      "seconds": 2.000456
+    },
+    {
+      "app": "symfony",
+      "clients": 1,
+      "mode": "worker",
+      "round": 1,
+      "position": 3,
+      "backend_requests": {
+        "fpm": 0,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 9286
+      },
+      "cpu_us": 180.9175,
+      "component_cpu_us": {
+        "nginx": 16.1533,
+        "worker": 164.7642
+      },
+      "ticks": {
+        "nginx": 15,
+        "worker": 153
+      },
+      "pss_mib": 66.064,
+      "component_pss_kib": {
+        "nginx": 6543,
+        "worker": 61107
+      },
+      "bytes": 139290,
+      "p50_ms": 0.17,
+      "p95_ms": 0.478,
+      "p99_ms": 0.65,
+      "requests": 9286,
+      "rps": 4642.784797639059,
+      "seconds": 2.000092704
+    },
+    {
+      "app": "symfony",
+      "clients": 1,
+      "mode": "gateway64",
+      "round": 1,
+      "position": 4,
+      "backend_requests": {
+        "fpm": 1784,
+        "gateway4": 0,
+        "gateway64": 1784,
+        "worker": 0
+      },
+      "cpu_us": 1003.3632,
+      "component_cpu_us": {
+        "nginx": 50.4484,
+        "fpm": 880.0448,
+        "gateway64": 72.87
+      },
+      "ticks": {
+        "nginx": 9,
+        "fpm": 157,
+        "gateway64": 13
+      },
+      "pss_mib": 70.169,
+      "component_pss_kib": {
+        "nginx": 6543,
+        "fpm": 34581,
+        "gateway64": 30729
+      },
+      "bytes": 26760,
+      "p50_ms": 1.089,
+      "p95_ms": 1.539,
+      "p99_ms": 1.71,
+      "requests": 1784,
+      "rps": 891.6143914873192,
+      "seconds": 2.000864967
+    },
+    {
+      "app": "symfony",
+      "clients": 64,
+      "mode": "fpm",
+      "round": 1,
+      "position": 1,
+      "backend_requests": {
+        "fpm": 28835,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 834.4027,
+      "component_cpu_us": {
+        "nginx": 26.3569,
+        "fpm": 808.0458
+      },
+      "ticks": {
+        "nginx": 76,
+        "fpm": 2330
+      },
+      "pss_mib": 40.16,
+      "component_pss_kib": {
+        "nginx": 6543,
+        "fpm": 34581
+      },
+      "bytes": 432525,
+      "p50_ms": 13.297,
+      "p95_ms": 14.056,
+      "p99_ms": 14.57,
+      "requests": 28835,
+      "rps": 4794.964574346091,
+      "seconds": 6.013600216
+    },
+    {
+      "app": "symfony",
+      "clients": 64,
+      "mode": "gateway4",
+      "round": 1,
+      "position": 2,
+      "backend_requests": {
+        "fpm": 29205,
+        "gateway4": 29205,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 864.2357,
+      "component_cpu_us": {
+        "nginx": 17.8052,
+        "fpm": 805.3416,
+        "gateway4": 41.0889
+      },
+      "ticks": {
+        "nginx": 52,
+        "fpm": 2352,
+        "gateway4": 120
+      },
+      "pss_mib": 62.231,
+      "component_pss_kib": {
+        "nginx": 6631,
+        "fpm": 34581,
+        "gateway4": 22513
+      },
+      "bytes": 438075,
+      "p50_ms": 12.944,
+      "p95_ms": 14.652,
+      "p99_ms": 17.77,
+      "requests": 29205,
+      "rps": 4857.018763170388,
+      "seconds": 6.012947741
+    },
+    {
+      "app": "symfony",
+      "clients": 64,
+      "mode": "worker",
+      "round": 1,
+      "position": 3,
+      "backend_requests": {
+        "fpm": 0,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 161752
+      },
+      "cpu_us": 162.2855,
+      "component_cpu_us": {
+        "nginx": 12.1173,
+        "worker": 150.1682
+      },
+      "ticks": {
+        "nginx": 196,
+        "worker": 2429
+      },
+      "pss_mib": 77.092,
+      "component_pss_kib": {
+        "nginx": 6691,
+        "worker": 72251
+      },
+      "bytes": 2426280,
+      "p50_ms": 2.239,
+      "p95_ms": 3.198,
+      "p99_ms": 4.088,
+      "requests": 161752,
+      "rps": 26949.045614840757,
+      "seconds": 6.002142054
+    },
+    {
+      "app": "symfony",
+      "clients": 64,
+      "mode": "gateway64",
+      "round": 1,
+      "position": 4,
+      "backend_requests": {
+        "fpm": 29192,
+        "gateway4": 0,
+        "gateway64": 29192,
+        "worker": 0
+      },
+      "cpu_us": 872.8419,
+      "component_cpu_us": {
+        "nginx": 18.4982,
+        "fpm": 810.8386,
+        "gateway64": 43.5051
+      },
+      "ticks": {
+        "nginx": 54,
+        "fpm": 2367,
+        "gateway64": 127
+      },
+      "pss_mib": 71.052,
+      "component_pss_kib": {
+        "nginx": 6695,
+        "fpm": 34581,
+        "gateway64": 31481
+      },
+      "bytes": 437880,
+      "p50_ms": 13.065,
+      "p95_ms": 13.9,
+      "p99_ms": 15.75,
+      "requests": 29192,
+      "rps": 4854.8417145332,
+      "seconds": 6.012966378
+    },
+    {
+      "app": "symfony",
+      "clients": 1,
+      "mode": "gateway4",
+      "round": 2,
+      "position": 1,
+      "backend_requests": {
+        "fpm": 1706,
+        "gateway4": 1706,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 1025.7913,
+      "component_cpu_us": {
+        "nginx": 52.755,
+        "fpm": 896.8347,
+        "gateway4": 76.2016
+      },
+      "ticks": {
+        "nginx": 9,
+        "fpm": 153,
+        "gateway4": 13
+      },
+      "pss_mib": 62.177,
+      "component_pss_kib": {
+        "nginx": 6695,
+        "fpm": 34581,
+        "gateway4": 22393
+      },
+      "bytes": 25590,
+      "p50_ms": 1.134,
+      "p95_ms": 1.604,
+      "p99_ms": 1.788,
+      "requests": 1706,
+      "rps": 852.5434186670459,
+      "seconds": 2.001071104
+    },
+    {
+      "app": "symfony",
+      "clients": 1,
+      "mode": "gateway64",
+      "round": 2,
+      "position": 2,
+      "backend_requests": {
+        "fpm": 1720,
+        "gateway4": 0,
+        "gateway64": 1720,
+        "worker": 0
+      },
+      "cpu_us": 1052.3256,
+      "component_cpu_us": {
+        "nginx": 58.1395,
+        "fpm": 918.6047,
+        "gateway64": 75.5814
+      },
+      "ticks": {
+        "nginx": 10,
+        "fpm": 158,
+        "gateway64": 13
+      },
+      "pss_mib": 71.052,
+      "component_pss_kib": {
+        "nginx": 6695,
+        "fpm": 34581,
+        "gateway64": 31481
+      },
+      "bytes": 25800,
+      "p50_ms": 1.135,
+      "p95_ms": 1.555,
+      "p99_ms": 1.694,
+      "requests": 1720,
+      "rps": 859.8421996099221,
+      "seconds": 2.000367045
+    },
+    {
+      "app": "symfony",
+      "clients": 1,
+      "mode": "fpm",
+      "round": 2,
+      "position": 3,
+      "backend_requests": {
+        "fpm": 1881,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 978.2031,
+      "component_cpu_us": {
+        "nginx": 63.7959,
+        "fpm": 914.4072
+      },
+      "ticks": {
+        "nginx": 12,
+        "fpm": 172
+      },
+      "pss_mib": 40.309,
+      "component_pss_kib": {
+        "nginx": 6695,
+        "fpm": 34581
+      },
+      "bytes": 28215,
+      "p50_ms": 1.056,
+      "p95_ms": 1.363,
+      "p99_ms": 1.475,
+      "requests": 1881,
+      "rps": 940.3024166039551,
+      "seconds": 2.000420255
+    },
+    {
+      "app": "symfony",
+      "clients": 1,
+      "mode": "worker",
+      "round": 2,
+      "position": 4,
+      "backend_requests": {
+        "fpm": 0,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 8713
+      },
+      "cpu_us": 199.7016,
+      "component_cpu_us": {
+        "nginx": 18.3634,
+        "worker": 181.3382
+      },
+      "ticks": {
+        "nginx": 16,
+        "worker": 158
+      },
+      "pss_mib": 77.049,
+      "component_pss_kib": {
+        "nginx": 6695,
+        "worker": 72203
+      },
+      "bytes": 130695,
+      "p50_ms": 0.19,
+      "p95_ms": 0.485,
+      "p99_ms": 0.665,
+      "requests": 8713,
+      "rps": 4356.063374343736,
+      "seconds": 2.000200468
+    },
+    {
+      "app": "symfony",
+      "clients": 64,
+      "mode": "gateway4",
+      "round": 2,
+      "position": 1,
+      "backend_requests": {
+        "fpm": 27190,
+        "gateway4": 27190,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 907.6867,
+      "component_cpu_us": {
+        "nginx": 20.9636,
+        "fpm": 834.8658,
+        "gateway4": 51.8573
+      },
+      "ticks": {
+        "nginx": 57,
+        "fpm": 2270,
+        "gateway4": 141
+      },
+      "pss_mib": 62.181,
+      "component_pss_kib": {
+        "nginx": 6719,
+        "fpm": 34581,
+        "gateway4": 22373
+      },
+      "bytes": 407850,
+      "p50_ms": 13.741,
+      "p95_ms": 16.465,
+      "p99_ms": 18.207,
+      "requests": 27190,
+      "rps": 4514.997508821481,
+      "seconds": 6.022151717
+    },
+    {
+      "app": "symfony",
+      "clients": 64,
+      "mode": "gateway64",
+      "round": 2,
+      "position": 2,
+      "backend_requests": {
+        "fpm": 27897,
+        "gateway4": 0,
+        "gateway64": 27897,
+        "worker": 0
+      },
+      "cpu_us": 894.3614,
+      "component_cpu_us": {
+        "nginx": 20.0738,
+        "fpm": 825.5368,
+        "gateway64": 48.7508
+      },
+      "ticks": {
+        "nginx": 56,
+        "fpm": 2303,
+        "gateway64": 136
+      },
+      "pss_mib": 71.278,
+      "component_pss_kib": {
+        "nginx": 6723,
+        "fpm": 34581,
+        "gateway64": 31685
+      },
+      "bytes": 418455,
+      "p50_ms": 13.397,
+      "p95_ms": 16.147,
+      "p99_ms": 17.664,
+      "requests": 27897,
+      "rps": 4639.268047927615,
+      "seconds": 6.01323306
+    },
+    {
+      "app": "symfony",
+      "clients": 64,
+      "mode": "fpm",
+      "round": 2,
+      "position": 3,
+      "backend_requests": {
+        "fpm": 28700,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 843.9025,
+      "component_cpu_us": {
+        "nginx": 28.9199,
+        "fpm": 814.9826
+      },
+      "ticks": {
+        "nginx": 83,
+        "fpm": 2339
+      },
+      "pss_mib": 40.398,
+      "component_pss_kib": {
+        "nginx": 6787,
+        "fpm": 34581
+      },
+      "bytes": 430500,
+      "p50_ms": 13.327,
+      "p95_ms": 14.151,
+      "p99_ms": 14.933,
+      "requests": 28700,
+      "rps": 4773.059059598279,
+      "seconds": 6.012915332
+    },
+    {
+      "app": "symfony",
+      "clients": 64,
+      "mode": "worker",
+      "round": 2,
+      "position": 4,
+      "backend_requests": {
+        "fpm": 0,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 159160
+      },
+      "cpu_us": 168.6354,
+      "component_cpu_us": {
+        "nginx": 12.943,
+        "worker": 155.6924
+      },
+      "ticks": {
+        "nginx": 206,
+        "worker": 2478
+      },
+      "pss_mib": 77.318,
+      "component_pss_kib": {
+        "nginx": 6787,
+        "worker": 72387
+      },
+      "bytes": 2387400,
+      "p50_ms": 2.355,
+      "p95_ms": 2.87,
+      "p99_ms": 3.331,
+      "requests": 159160,
+      "rps": 26517.041082402415,
+      "seconds": 6.002177977
+    },
+    {
+      "app": "symfony",
+      "clients": 1,
+      "mode": "gateway64",
+      "round": 3,
+      "position": 1,
+      "backend_requests": {
+        "fpm": 1754,
+        "gateway4": 0,
+        "gateway64": 1754,
+        "worker": 0
+      },
+      "cpu_us": 997.7194,
+      "component_cpu_us": {
+        "nginx": 57.0125,
+        "fpm": 866.5906,
+        "gateway64": 74.1163
+      },
+      "ticks": {
+        "nginx": 10,
+        "fpm": 152,
+        "gateway64": 13
+      },
+      "pss_mib": 71.13,
+      "component_pss_kib": {
+        "nginx": 6787,
+        "fpm": 34581,
+        "gateway64": 31469
+      },
+      "bytes": 26310,
+      "p50_ms": 1.111,
+      "p95_ms": 1.537,
+      "p99_ms": 1.697,
+      "requests": 1754,
+      "rps": 876.5119673399607,
+      "seconds": 2.001113579
+    },
+    {
+      "app": "symfony",
+      "clients": 1,
+      "mode": "worker",
+      "round": 3,
+      "position": 2,
+      "backend_requests": {
+        "fpm": 0,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 9009
+      },
+      "cpu_us": 182.0402,
+      "component_cpu_us": {
+        "nginx": 17.76,
+        "worker": 164.2802
+      },
+      "ticks": {
+        "nginx": 16,
+        "worker": 148
+      },
+      "pss_mib": 77.318,
+      "component_pss_kib": {
+        "nginx": 6787,
+        "worker": 72387
+      },
+      "bytes": 135135,
+      "p50_ms": 0.173,
+      "p95_ms": 0.49,
+      "p99_ms": 0.67,
+      "requests": 9009,
+      "rps": 4504.305997288543,
+      "seconds": 2.000086141
+    },
+    {
+      "app": "symfony",
+      "clients": 1,
+      "mode": "gateway4",
+      "round": 3,
+      "position": 3,
+      "backend_requests": {
+        "fpm": 1627,
+        "gateway4": 1627,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 1069.453,
+      "component_cpu_us": {
+        "nginx": 67.6091,
+        "fpm": 921.9422,
+        "gateway4": 79.9017
+      },
+      "ticks": {
+        "nginx": 11,
+        "fpm": 150,
+        "gateway4": 13
+      },
+      "pss_mib": 62.079,
+      "component_pss_kib": {
+        "nginx": 6787,
+        "fpm": 34581,
+        "gateway4": 22201
+      },
+      "bytes": 24405,
+      "p50_ms": 1.194,
+      "p95_ms": 1.657,
+      "p99_ms": 1.806,
+      "requests": 1627,
+      "rps": 813.385005661362,
+      "seconds": 2.000282755
+    },
+    {
+      "app": "symfony",
+      "clients": 1,
+      "mode": "fpm",
+      "round": 3,
+      "position": 4,
+      "backend_requests": {
+        "fpm": 1962,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 958.2059,
+      "component_cpu_us": {
+        "nginx": 56.0652,
+        "fpm": 902.1407
+      },
+      "ticks": {
+        "nginx": 11,
+        "fpm": 177
+      },
+      "pss_mib": 40.398,
+      "component_pss_kib": {
+        "nginx": 6787,
+        "fpm": 34581
+      },
+      "bytes": 29430,
+      "p50_ms": 0.984,
+      "p95_ms": 1.34,
+      "p99_ms": 1.508,
+      "requests": 1962,
+      "rps": 980.8388555323274,
+      "seconds": 2.000328585
+    },
+    {
+      "app": "symfony",
+      "clients": 64,
+      "mode": "gateway64",
+      "round": 3,
+      "position": 1,
+      "backend_requests": {
+        "fpm": 29452,
+        "gateway4": 0,
+        "gateway64": 29452,
+        "worker": 0
+      },
+      "cpu_us": 866.8342,
+      "component_cpu_us": {
+        "nginx": 18.3349,
+        "fpm": 806.7364,
+        "gateway64": 41.7629
+      },
+      "ticks": {
+        "nginx": 54,
+        "fpm": 2376,
+        "gateway64": 123
+      },
+      "pss_mib": 71.384,
+      "component_pss_kib": {
+        "nginx": 6751,
+        "fpm": 34581,
+        "gateway64": 31765
+      },
+      "bytes": 441780,
+      "p50_ms": 13.011,
+      "p95_ms": 13.55,
+      "p99_ms": 14.207,
+      "requests": 29452,
+      "rps": 4898.191748911347,
+      "seconds": 6.012831165
+    },
+    {
+      "app": "symfony",
+      "clients": 64,
+      "mode": "worker",
+      "round": 3,
+      "position": 2,
+      "backend_requests": {
+        "fpm": 0,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 166121
+      },
+      "cpu_us": 159.6426,
+      "component_cpu_us": {
+        "nginx": 11.7986,
+        "worker": 147.844
+      },
+      "ticks": {
+        "nginx": 196,
+        "worker": 2456
+      },
+      "pss_mib": 77.307,
+      "component_pss_kib": {
+        "nginx": 6751,
+        "worker": 72411
+      },
+      "bytes": 2491815,
+      "p50_ms": 2.228,
+      "p95_ms": 2.711,
+      "p99_ms": 3.196,
+      "requests": 166121,
+      "rps": 27677.633389479328,
+      "seconds": 6.001994378
+    },
+    {
+      "app": "symfony",
+      "clients": 64,
+      "mode": "gateway4",
+      "round": 3,
+      "position": 3,
+      "backend_requests": {
+        "fpm": 29670,
+        "gateway4": 29670,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 856.0835,
+      "component_cpu_us": {
+        "nginx": 16.852,
+        "fpm": 800.8089,
+        "gateway4": 38.4226
+      },
+      "ticks": {
+        "nginx": 50,
+        "fpm": 2376,
+        "gateway4": 114
+      },
+      "pss_mib": 62.052,
+      "component_pss_kib": {
+        "nginx": 6751,
+        "fpm": 34581,
+        "gateway4": 22209
+      },
+      "bytes": 445050,
+      "p50_ms": 12.89,
+      "p95_ms": 13.596,
+      "p99_ms": 14.694,
+      "requests": 29670,
+      "rps": 4934.610094557538,
+      "seconds": 6.012633102
+    },
+    {
+      "app": "symfony",
+      "clients": 64,
+      "mode": "fpm",
+      "round": 3,
+      "position": 4,
+      "backend_requests": {
+        "fpm": 28838,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 830.8482,
+      "component_cpu_us": {
+        "nginx": 24.9671,
+        "fpm": 805.8811
+      },
+      "ticks": {
+        "nginx": 72,
+        "fpm": 2324
+      },
+      "pss_mib": 40.363,
+      "component_pss_kib": {
+        "nginx": 6751,
+        "fpm": 34581
+      },
+      "bytes": 432570,
+      "p50_ms": 13.211,
+      "p95_ms": 14.417,
+      "p99_ms": 15.284,
+      "requests": 28838,
+      "rps": 4796.028695587316,
+      "seconds": 6.012891463
+    },
+    {
+      "app": "symfony",
+      "clients": 1,
+      "mode": "worker",
+      "round": 4,
+      "position": 1,
+      "backend_requests": {
+        "fpm": 0,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 9668
+      },
+      "cpu_us": 176.8721,
+      "component_cpu_us": {
+        "nginx": 16.5494,
+        "worker": 160.3227
+      },
+      "ticks": {
+        "nginx": 16,
+        "worker": 155
+      },
+      "pss_mib": 77.307,
+      "component_pss_kib": {
+        "nginx": 6751,
+        "worker": 72411
+      },
+      "bytes": 145020,
+      "p50_ms": 0.171,
+      "p95_ms": 0.449,
+      "p99_ms": 0.551,
+      "requests": 9668,
+      "rps": 4833.668137263534,
+      "seconds": 2.000137313
+    },
+    {
+      "app": "symfony",
+      "clients": 1,
+      "mode": "fpm",
+      "round": 4,
+      "position": 2,
+      "backend_requests": {
+        "fpm": 1846,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 969.6641,
+      "component_cpu_us": {
+        "nginx": 70.4225,
+        "fpm": 899.2416
+      },
+      "ticks": {
+        "nginx": 13,
+        "fpm": 166
+      },
+      "pss_mib": 40.363,
+      "component_pss_kib": {
+        "nginx": 6751,
+        "fpm": 34581
+      },
+      "bytes": 27690,
+      "p50_ms": 1.09,
+      "p95_ms": 1.34,
+      "p99_ms": 1.408,
+      "requests": 1846,
+      "rps": 922.5303457974018,
+      "seconds": 2.001018187
+    },
+    {
+      "app": "symfony",
+      "clients": 1,
+      "mode": "gateway64",
+      "round": 4,
+      "position": 3,
+      "backend_requests": {
+        "fpm": 1617,
+        "gateway4": 0,
+        "gateway64": 1617,
+        "worker": 0
+      },
+      "cpu_us": 1057.5139,
+      "component_cpu_us": {
+        "nginx": 80.3958,
+        "fpm": 890.538,
+        "gateway64": 86.5801
+      },
+      "ticks": {
+        "nginx": 13,
+        "fpm": 144,
+        "gateway64": 14
+      },
+      "pss_mib": 71.384,
+      "component_pss_kib": {
+        "nginx": 6751,
+        "fpm": 34581,
+        "gateway64": 31765
+      },
+      "bytes": 24255,
+      "p50_ms": 1.203,
+      "p95_ms": 1.685,
+      "p99_ms": 1.808,
+      "requests": 1617,
+      "rps": 808.1348757736419,
+      "seconds": 2.000903622
+    },
+    {
+      "app": "symfony",
+      "clients": 1,
+      "mode": "gateway4",
+      "round": 4,
+      "position": 4,
+      "backend_requests": {
+        "fpm": 1675,
+        "gateway4": 1675,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 1032.8358,
+      "component_cpu_us": {
+        "nginx": 59.7015,
+        "fpm": 895.5224,
+        "gateway4": 77.6119
+      },
+      "ticks": {
+        "nginx": 10,
+        "fpm": 150,
+        "gateway4": 13
+      },
+      "pss_mib": 62.056,
+      "component_pss_kib": {
+        "nginx": 6751,
+        "fpm": 34581,
+        "gateway4": 22213
+      },
+      "bytes": 25125,
+      "p50_ms": 1.171,
+      "p95_ms": 1.591,
+      "p99_ms": 1.746,
+      "requests": 1675,
+      "rps": 837.2513078950108,
+      "seconds": 2.000594068
+    },
+    {
+      "app": "symfony",
+      "clients": 64,
+      "mode": "worker",
+      "round": 4,
+      "position": 1,
+      "backend_requests": {
+        "fpm": 0,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 154977
+      },
+      "cpu_us": 171.1867,
+      "component_cpu_us": {
+        "nginx": 13.2278,
+        "worker": 157.9589
+      },
+      "ticks": {
+        "nginx": 205,
+        "worker": 2448
+      },
+      "pss_mib": 77.322,
+      "component_pss_kib": {
+        "nginx": 6751,
+        "worker": 72427
+      },
+      "bytes": 2324655,
+      "p50_ms": 2.449,
+      "p95_ms": 2.928,
+      "p99_ms": 3.298,
+      "requests": 154977,
+      "rps": 25820.772600378383,
+      "seconds": 6.002027995
+    },
+    {
+      "app": "symfony",
+      "clients": 64,
+      "mode": "fpm",
+      "round": 4,
+      "position": 2,
+      "backend_requests": {
+        "fpm": 28729,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 835.3928,
+      "component_cpu_us": {
+        "nginx": 26.8022,
+        "fpm": 808.5906
+      },
+      "ticks": {
+        "nginx": 77,
+        "fpm": 2323
+      },
+      "pss_mib": 40.363,
+      "component_pss_kib": {
+        "nginx": 6751,
+        "fpm": 34581
+      },
+      "bytes": 430935,
+      "p50_ms": 13.319,
+      "p95_ms": 14.274,
+      "p99_ms": 14.947,
+      "requests": 28729,
+      "rps": 4777.757535933521,
+      "seconds": 6.013071987
+    },
+    {
+      "app": "symfony",
+      "clients": 64,
+      "mode": "gateway64",
+      "round": 4,
+      "position": 3,
+      "backend_requests": {
+        "fpm": 29040,
+        "gateway4": 0,
+        "gateway64": 29040,
+        "worker": 0
+      },
+      "cpu_us": 863.2921,
+      "component_cpu_us": {
+        "nginx": 18.9394,
+        "fpm": 804.0634,
+        "gateway64": 40.2893
+      },
+      "ticks": {
+        "nginx": 55,
+        "fpm": 2335,
+        "gateway64": 117
+      },
+      "pss_mib": 71.56,
+      "component_pss_kib": {
+        "nginx": 6751,
+        "fpm": 34581,
+        "gateway64": 31945
+      },
+      "bytes": 435600,
+      "p50_ms": 12.946,
+      "p95_ms": 15.495,
+      "p99_ms": 19.482,
+      "requests": 29040,
+      "rps": 4829.441919151143,
+      "seconds": 6.013117144
+    },
+    {
+      "app": "symfony",
+      "clients": 64,
+      "mode": "gateway4",
+      "round": 4,
+      "position": 4,
+      "backend_requests": {
+        "fpm": 29857,
+        "gateway4": 29857,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 854.071,
+      "component_cpu_us": {
+        "nginx": 18.0862,
+        "fpm": 798.4727,
+        "gateway4": 37.5121
+      },
+      "ticks": {
+        "nginx": 54,
+        "fpm": 2384,
+        "gateway4": 112
+      },
+      "pss_mib": 62.095,
+      "component_pss_kib": {
+        "nginx": 6783,
+        "fpm": 34581,
+        "gateway4": 22221
+      },
+      "bytes": 447855,
+      "p50_ms": 12.853,
+      "p95_ms": 13.204,
+      "p99_ms": 14.213,
+      "requests": 29857,
+      "rps": 4965.559910419397,
+      "seconds": 6.012816387
+    },
+    {
+      "app": "laravel",
+      "clients": 1,
+      "mode": "fpm",
+      "round": 1,
+      "position": 1,
+      "backend_requests": {
+        "fpm": 1523,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 1247.5377,
+      "component_cpu_us": {
+        "nginx": 91.9238,
+        "fpm": 1155.6139
+      },
+      "ticks": {
+        "nginx": 14,
+        "fpm": 176
+      },
+      "pss_mib": 50.054,
+      "component_pss_kib": {
+        "nginx": 6322,
+        "fpm": 44933
+      },
+      "bytes": 22845,
+      "p50_ms": 1.287,
+      "p95_ms": 1.632,
+      "p99_ms": 1.784,
+      "requests": 1523,
+      "rps": 761.3103374202248,
+      "seconds": 2.000498253
+    },
+    {
+      "app": "laravel",
+      "clients": 1,
+      "mode": "gateway4",
+      "round": 1,
+      "position": 2,
+      "backend_requests": {
+        "fpm": 1300,
+        "gateway4": 1300,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 1353.8462,
+      "component_cpu_us": {
+        "nginx": 69.2308,
+        "fpm": 1192.3077,
+        "gateway4": 92.3077
+      },
+      "ticks": {
+        "nginx": 9,
+        "fpm": 155,
+        "gateway4": 12
+      },
+      "pss_mib": 70.929,
+      "component_pss_kib": {
+        "nginx": 6321,
+        "fpm": 44952,
+        "gateway4": 21358
+      },
+      "bytes": 19500,
+      "p50_ms": 1.524,
+      "p95_ms": 1.942,
+      "p99_ms": 2.114,
+      "requests": 1300,
+      "rps": 649.5276923660938,
+      "seconds": 2.001454311
+    },
+    {
+      "app": "laravel",
+      "clients": 1,
+      "mode": "worker",
+      "round": 1,
+      "position": 3,
+      "backend_requests": {
+        "fpm": 0,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 3207
+      },
+      "cpu_us": 455.2541,
+      "component_cpu_us": {
+        "nginx": 40.5363,
+        "worker": 414.7178
+      },
+      "ticks": {
+        "nginx": 13,
+        "worker": 133
+      },
+      "pss_mib": 69.485,
+      "component_pss_kib": {
+        "nginx": 6321,
+        "worker": 64832
+      },
+      "bytes": 48105,
+      "p50_ms": 0.576,
+      "p95_ms": 1.119,
+      "p99_ms": 1.314,
+      "requests": 3207,
+      "rps": 1603.1176035486726,
+      "seconds": 2.000477066
+    },
+    {
+      "app": "laravel",
+      "clients": 1,
+      "mode": "gateway64",
+      "round": 1,
+      "position": 4,
+      "backend_requests": {
+        "fpm": 1324,
+        "gateway4": 0,
+        "gateway64": 1324,
+        "worker": 0
+      },
+      "cpu_us": 1382.1752,
+      "component_cpu_us": {
+        "nginx": 75.5287,
+        "fpm": 1200.9063,
+        "gateway64": 105.7402
+      },
+      "ticks": {
+        "nginx": 10,
+        "fpm": 159,
+        "gateway64": 14
+      },
+      "pss_mib": 79.318,
+      "component_pss_kib": {
+        "nginx": 6321,
+        "fpm": 44987,
+        "gateway64": 29914
+      },
+      "bytes": 19860,
+      "p50_ms": 1.506,
+      "p95_ms": 1.916,
+      "p99_ms": 2.072,
+      "requests": 1324,
+      "rps": 661.6409125898169,
+      "seconds": 2.001085445
+    },
+    {
+      "app": "laravel",
+      "clients": 64,
+      "mode": "fpm",
+      "round": 1,
+      "position": 1,
+      "backend_requests": {
+        "fpm": 21414,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 1121.2291,
+      "component_cpu_us": {
+        "nginx": 33.6229,
+        "fpm": 1087.6062
+      },
+      "ticks": {
+        "nginx": 72,
+        "fpm": 2329
+      },
+      "pss_mib": 50.125,
+      "component_pss_kib": {
+        "nginx": 6341,
+        "fpm": 44987
+      },
+      "bytes": 321210,
+      "p50_ms": 17.844,
+      "p95_ms": 19.225,
+      "p99_ms": 20.429,
+      "requests": 21414,
+      "rps": 3558.0478070030326,
+      "seconds": 6.01846888
+    },
+    {
+      "app": "laravel",
+      "clients": 64,
+      "mode": "gateway4",
+      "round": 1,
+      "position": 2,
+      "backend_requests": {
+        "fpm": 21992,
+        "gateway4": 21992,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 1147.69,
+      "component_cpu_us": {
+        "nginx": 18.6431,
+        "fpm": 1082.2117,
+        "gateway4": 46.8352
+      },
+      "ticks": {
+        "nginx": 41,
+        "fpm": 2380,
+        "gateway4": 103
+      },
+      "pss_mib": 72.677,
+      "component_pss_kib": {
+        "nginx": 6677,
+        "fpm": 44987,
+        "gateway4": 22757
+      },
+      "bytes": 329880,
+      "p50_ms": 17.4,
+      "p95_ms": 18.435,
+      "p99_ms": 20.064,
+      "requests": 21992,
+      "rps": 3655.0924550866544,
+      "seconds": 6.016810866
+    },
+    {
+      "app": "laravel",
+      "clients": 64,
+      "mode": "worker",
+      "round": 1,
+      "position": 3,
+      "backend_requests": {
+        "fpm": 0,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 73173
+      },
+      "cpu_us": 346.0293,
+      "component_cpu_us": {
+        "nginx": 16.8095,
+        "worker": 329.2198
+      },
+      "ticks": {
+        "nginx": 123,
+        "worker": 2409
+      },
+      "pss_mib": 70.426,
+      "component_pss_kib": {
+        "nginx": 6681,
+        "worker": 65435
+      },
+      "bytes": 1097595,
+      "p50_ms": 5.032,
+      "p95_ms": 6.608,
+      "p99_ms": 7.596,
+      "requests": 73173,
+      "rps": 12179.679801725859,
+      "seconds": 6.007793406
+    },
+    {
+      "app": "laravel",
+      "clients": 64,
+      "mode": "gateway64",
+      "round": 1,
+      "position": 4,
+      "backend_requests": {
+        "fpm": 21278,
+        "gateway4": 0,
+        "gateway64": 21278,
+        "worker": 0
+      },
+      "cpu_us": 1166.933,
+      "component_cpu_us": {
+        "nginx": 23.0285,
+        "fpm": 1095.4977,
+        "gateway64": 48.4068
+      },
+      "ticks": {
+        "nginx": 49,
+        "fpm": 2331,
+        "gateway64": 103
+      },
+      "pss_mib": 81.342,
+      "component_pss_kib": {
+        "nginx": 6685,
+        "fpm": 44987,
+        "gateway64": 31622
+      },
+      "bytes": 319170,
+      "p50_ms": 17.499,
+      "p95_ms": 22.271,
+      "p99_ms": 26.26,
+      "requests": 21278,
+      "rps": 3536.3605055473417,
+      "seconds": 6.016920494
+    },
+    {
+      "app": "laravel",
+      "clients": 1,
+      "mode": "gateway4",
+      "round": 2,
+      "position": 1,
+      "backend_requests": {
+        "fpm": 1347,
+        "gateway4": 1347,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 1380.8463,
+      "component_cpu_us": {
+        "nginx": 74.239,
+        "fpm": 1202.6726,
+        "gateway4": 103.9347
+      },
+      "ticks": {
+        "nginx": 10,
+        "fpm": 162,
+        "gateway4": 14
+      },
+      "pss_mib": 72.606,
+      "component_pss_kib": {
+        "nginx": 6685,
+        "fpm": 44987,
+        "gateway4": 22677
+      },
+      "bytes": 20205,
+      "p50_ms": 1.468,
+      "p95_ms": 1.904,
+      "p99_ms": 2.099,
+      "requests": 1347,
+      "rps": 673.1917562658739,
+      "seconds": 2.000915768
+    },
+    {
+      "app": "laravel",
+      "clients": 1,
+      "mode": "gateway64",
+      "round": 2,
+      "position": 2,
+      "backend_requests": {
+        "fpm": 1348,
+        "gateway4": 0,
+        "gateway64": 1348,
+        "worker": 0
+      },
+      "cpu_us": 1387.2404,
+      "component_cpu_us": {
+        "nginx": 74.184,
+        "fpm": 1209.1988,
+        "gateway64": 103.8576
+      },
+      "ticks": {
+        "nginx": 10,
+        "fpm": 163,
+        "gateway64": 14
+      },
+      "pss_mib": 81.092,
+      "component_pss_kib": {
+        "nginx": 6685,
+        "fpm": 44987,
+        "gateway64": 31366
+      },
+      "bytes": 20220,
+      "p50_ms": 1.454,
+      "p95_ms": 1.923,
+      "p99_ms": 2.104,
+      "requests": 1348,
+      "rps": 673.9523070910363,
+      "seconds": 2.000141532
+    },
+    {
+      "app": "laravel",
+      "clients": 1,
+      "mode": "fpm",
+      "round": 2,
+      "position": 3,
+      "backend_requests": {
+        "fpm": 1522,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 1254.9277,
+      "component_cpu_us": {
+        "nginx": 85.4139,
+        "fpm": 1169.5138
+      },
+      "ticks": {
+        "nginx": 13,
+        "fpm": 178
+      },
+      "pss_mib": 50.461,
+      "component_pss_kib": {
+        "nginx": 6685,
+        "fpm": 44987
+      },
+      "bytes": 22830,
+      "p50_ms": 1.275,
+      "p95_ms": 1.661,
+      "p99_ms": 1.857,
+      "requests": 1522,
+      "rps": 760.6507479697203,
+      "seconds": 2.000918298
+    },
+    {
+      "app": "laravel",
+      "clients": 1,
+      "mode": "worker",
+      "round": 2,
+      "position": 4,
+      "backend_requests": {
+        "fpm": 0,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 4219
+      },
+      "cpu_us": 400.5689,
+      "component_cpu_us": {
+        "nginx": 30.813,
+        "worker": 369.7559
+      },
+      "ticks": {
+        "nginx": 13,
+        "worker": 156
+      },
+      "pss_mib": 70.418,
+      "component_pss_kib": {
+        "nginx": 6685,
+        "worker": 65423
+      },
+      "bytes": 63285,
+      "p50_ms": 0.416,
+      "p95_ms": 0.786,
+      "p99_ms": 1.012,
+      "requests": 4219,
+      "rps": 2109.319425382632,
+      "seconds": 2.000171216
+    },
+    {
+      "app": "laravel",
+      "clients": 64,
+      "mode": "gateway4",
+      "round": 2,
+      "position": 1,
+      "backend_requests": {
+        "fpm": 21994,
+        "gateway4": 21994,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 1147.1311,
+      "component_cpu_us": {
+        "nginx": 18.1868,
+        "fpm": 1082.568,
+        "gateway4": 46.3763
+      },
+      "ticks": {
+        "nginx": 40,
+        "fpm": 2381,
+        "gateway4": 102
+      },
+      "pss_mib": 72.759,
+      "component_pss_kib": {
+        "nginx": 6685,
+        "fpm": 44987,
+        "gateway4": 22833
+      },
+      "bytes": 329910,
+      "p50_ms": 17.389,
+      "p95_ms": 18.486,
+      "p99_ms": 20.451,
+      "requests": 21994,
+      "rps": 3654.05686018336,
+      "seconds": 6.019063425
+    },
+    {
+      "app": "laravel",
+      "clients": 64,
+      "mode": "gateway64",
+      "round": 2,
+      "position": 2,
+      "backend_requests": {
+        "fpm": 21396,
+        "gateway4": 0,
+        "gateway64": 21396,
+        "worker": 0
+      },
+      "cpu_us": 1172.6491,
+      "component_cpu_us": {
+        "nginx": 22.9015,
+        "fpm": 1101.1404,
+        "gateway64": 48.6072
+      },
+      "ticks": {
+        "nginx": 49,
+        "fpm": 2356,
+        "gateway64": 104
+      },
+      "pss_mib": 81.529,
+      "component_pss_kib": {
+        "nginx": 6685,
+        "fpm": 44987,
+        "gateway64": 31814
+      },
+      "bytes": 320940,
+      "p50_ms": 17.511,
+      "p95_ms": 20.968,
+      "p99_ms": 24.05,
+      "requests": 21396,
+      "rps": 3555.4232989195584,
+      "seconds": 6.017848847
+    },
+    {
+      "app": "laravel",
+      "clients": 64,
+      "mode": "fpm",
+      "round": 2,
+      "position": 3,
+      "backend_requests": {
+        "fpm": 21214,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 1132.7426,
+      "component_cpu_us": {
+        "nginx": 33.4685,
+        "fpm": 1099.2741
+      },
+      "ticks": {
+        "nginx": 71,
+        "fpm": 2332
+      },
+      "pss_mib": 50.461,
+      "component_pss_kib": {
+        "nginx": 6685,
+        "fpm": 44987
+      },
+      "bytes": 318210,
+      "p50_ms": 17.904,
+      "p95_ms": 20.211,
+      "p99_ms": 22.016,
+      "requests": 21214,
+      "rps": 3525.491810561386,
+      "seconds": 6.017316488
+    },
+    {
+      "app": "laravel",
+      "clients": 64,
+      "mode": "worker",
+      "round": 2,
+      "position": 4,
+      "backend_requests": {
+        "fpm": 0,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 76854
+      },
+      "cpu_us": 335.5714,
+      "component_cpu_us": {
+        "nginx": 15.2237,
+        "worker": 320.3477
+      },
+      "ticks": {
+        "nginx": 117,
+        "worker": 2462
+      },
+      "pss_mib": 70.453,
+      "component_pss_kib": {
+        "nginx": 6685,
+        "worker": 65459
+      },
+      "bytes": 1152810,
+      "p50_ms": 4.877,
+      "p95_ms": 5.993,
+      "p99_ms": 6.506,
+      "requests": 76854,
+      "rps": 12796.58534154456,
+      "seconds": 6.005820924
+    },
+    {
+      "app": "laravel",
+      "clients": 1,
+      "mode": "gateway64",
+      "round": 3,
+      "position": 1,
+      "backend_requests": {
+        "fpm": 1269,
+        "gateway4": 0,
+        "gateway64": 1269,
+        "worker": 0
+      },
+      "cpu_us": 1379.0386,
+      "component_cpu_us": {
+        "nginx": 78.8022,
+        "fpm": 1189.9133,
+        "gateway64": 110.3231
+      },
+      "ticks": {
+        "nginx": 10,
+        "fpm": 151,
+        "gateway64": 14
+      },
+      "pss_mib": 81.529,
+      "component_pss_kib": {
+        "nginx": 6685,
+        "fpm": 44987,
+        "gateway64": 31814
+      },
+      "bytes": 19035,
+      "p50_ms": 1.568,
+      "p95_ms": 1.976,
+      "p99_ms": 2.129,
+      "requests": 1269,
+      "rps": 634.1627535160058,
+      "seconds": 2.001063596
+    },
+    {
+      "app": "laravel",
+      "clients": 1,
+      "mode": "worker",
+      "round": 3,
+      "position": 2,
+      "backend_requests": {
+        "fpm": 0,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 3942
+      },
+      "cpu_us": 413.4957,
+      "component_cpu_us": {
+        "nginx": 27.9046,
+        "worker": 385.5911
+      },
+      "ticks": {
+        "nginx": 11,
+        "worker": 152
+      },
+      "pss_mib": 70.453,
+      "component_pss_kib": {
+        "nginx": 6685,
+        "worker": 65459
+      },
+      "bytes": 59130,
+      "p50_ms": 0.42,
+      "p95_ms": 0.897,
+      "p99_ms": 1.093,
+      "requests": 3942,
+      "rps": 1970.916279418283,
+      "seconds": 2.000084956
+    },
+    {
+      "app": "laravel",
+      "clients": 1,
+      "mode": "gateway4",
+      "round": 3,
+      "position": 3,
+      "backend_requests": {
+        "fpm": 1337,
+        "gateway4": 1337,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 1368.736,
+      "component_cpu_us": {
+        "nginx": 67.3149,
+        "fpm": 1196.7091,
+        "gateway4": 104.712
+      },
+      "ticks": {
+        "nginx": 9,
+        "fpm": 160,
+        "gateway4": 14
+      },
+      "pss_mib": 72.735,
+      "component_pss_kib": {
+        "nginx": 6685,
+        "fpm": 44987,
+        "gateway4": 22809
+      },
+      "bytes": 20055,
+      "p50_ms": 1.483,
+      "p95_ms": 1.861,
+      "p99_ms": 2.01,
+      "requests": 1337,
+      "rps": 668.455440091908,
+      "seconds": 2.000133322
+    },
+    {
+      "app": "laravel",
+      "clients": 1,
+      "mode": "fpm",
+      "round": 3,
+      "position": 4,
+      "backend_requests": {
+        "fpm": 1585,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 1236.593,
+      "component_cpu_us": {
+        "nginx": 82.0189,
+        "fpm": 1154.5741
+      },
+      "ticks": {
+        "nginx": 13,
+        "fpm": 183
+      },
+      "pss_mib": 50.461,
+      "component_pss_kib": {
+        "nginx": 6685,
+        "fpm": 44987
+      },
+      "bytes": 23775,
+      "p50_ms": 1.219,
+      "p95_ms": 1.609,
+      "p99_ms": 1.712,
+      "requests": 1585,
+      "rps": 792.1802012097627,
+      "seconds": 2.000807389
+    },
+    {
+      "app": "laravel",
+      "clients": 64,
+      "mode": "gateway64",
+      "round": 3,
+      "position": 1,
+      "backend_requests": {
+        "fpm": 22143,
+        "gateway4": 0,
+        "gateway64": 22143,
+        "worker": 0
+      },
+      "cpu_us": 1145.2829,
+      "component_cpu_us": {
+        "nginx": 25.7418,
+        "fpm": 1076.6382,
+        "gateway64": 42.9029
+      },
+      "ticks": {
+        "nginx": 57,
+        "fpm": 2384,
+        "gateway64": 95
+      },
+      "pss_mib": 81.545,
+      "component_pss_kib": {
+        "nginx": 6685,
+        "fpm": 44987,
+        "gateway64": 31830
+      },
+      "bytes": 332145,
+      "p50_ms": 17.346,
+      "p95_ms": 17.833,
+      "p99_ms": 18.803,
+      "requests": 22143,
+      "rps": 3679.9490170028052,
+      "seconds": 6.017202928
+    },
+    {
+      "app": "laravel",
+      "clients": 64,
+      "mode": "worker",
+      "round": 3,
+      "position": 2,
+      "backend_requests": {
+        "fpm": 0,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 76016
+      },
+      "cpu_us": 335.4556,
+      "component_cpu_us": {
+        "nginx": 15.523,
+        "worker": 319.9326
+      },
+      "ticks": {
+        "nginx": 118,
+        "worker": 2432
+      },
+      "pss_mib": 70.652,
+      "component_pss_kib": {
+        "nginx": 6685,
+        "worker": 65663
+      },
+      "bytes": 1140240,
+      "p50_ms": 4.816,
+      "p95_ms": 6.515,
+      "p99_ms": 8.788,
+      "requests": 76016,
+      "rps": 12658.964438856288,
+      "seconds": 6.00491457
+    },
+    {
+      "app": "laravel",
+      "clients": 64,
+      "mode": "gateway4",
+      "round": 3,
+      "position": 3,
+      "backend_requests": {
+        "fpm": 21983,
+        "gateway4": 21983,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 1148.16,
+      "component_cpu_us": {
+        "nginx": 22.29,
+        "fpm": 1080.3803,
+        "gateway4": 45.4897
+      },
+      "ticks": {
+        "nginx": 49,
+        "fpm": 2375,
+        "gateway4": 100
+      },
+      "pss_mib": 72.735,
+      "component_pss_kib": {
+        "nginx": 6685,
+        "fpm": 44987,
+        "gateway4": 22809
+      },
+      "bytes": 329745,
+      "p50_ms": 17.375,
+      "p95_ms": 18.653,
+      "p99_ms": 20.601,
+      "requests": 21983,
+      "rps": 3652.9673081028336,
+      "seconds": 6.01784745
+    },
+    {
+      "app": "laravel",
+      "clients": 64,
+      "mode": "fpm",
+      "round": 3,
+      "position": 4,
+      "backend_requests": {
+        "fpm": 21571,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 1116.7771,
+      "component_cpu_us": {
+        "nginx": 31.0602,
+        "fpm": 1085.7169
+      },
+      "ticks": {
+        "nginx": 67,
+        "fpm": 2342
+      },
+      "pss_mib": 50.461,
+      "component_pss_kib": {
+        "nginx": 6685,
+        "fpm": 44987
+      },
+      "bytes": 323565,
+      "p50_ms": 17.773,
+      "p95_ms": 18.84,
+      "p99_ms": 19.645,
+      "requests": 21571,
+      "rps": 3584.5518342846763,
+      "seconds": 6.017767631
+    },
+    {
+      "app": "laravel",
+      "clients": 1,
+      "mode": "worker",
+      "round": 4,
+      "position": 1,
+      "backend_requests": {
+        "fpm": 0,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 4130
+      },
+      "cpu_us": 399.5157,
+      "component_cpu_us": {
+        "nginx": 31.477,
+        "worker": 368.0387
+      },
+      "ticks": {
+        "nginx": 13,
+        "worker": 152
+      },
+      "pss_mib": 70.301,
+      "component_pss_kib": {
+        "nginx": 6685,
+        "worker": 65303
+      },
+      "bytes": 61950,
+      "p50_ms": 0.404,
+      "p95_ms": 0.858,
+      "p99_ms": 1.125,
+      "requests": 4130,
+      "rps": 2064.744861542204,
+      "seconds": 2.000247138
+    },
+    {
+      "app": "laravel",
+      "clients": 1,
+      "mode": "fpm",
+      "round": 4,
+      "position": 2,
+      "backend_requests": {
+        "fpm": 1520,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 1263.1579,
+      "component_cpu_us": {
+        "nginx": 85.5263,
+        "fpm": 1177.6316
+      },
+      "ticks": {
+        "nginx": 13,
+        "fpm": 179
+      },
+      "pss_mib": 50.461,
+      "component_pss_kib": {
+        "nginx": 6685,
+        "fpm": 44987
+      },
+      "bytes": 22800,
+      "p50_ms": 1.278,
+      "p95_ms": 1.65,
+      "p99_ms": 1.827,
+      "requests": 1520,
+      "rps": 759.7643351588739,
+      "seconds": 2.000620363
+    },
+    {
+      "app": "laravel",
+      "clients": 1,
+      "mode": "gateway64",
+      "round": 4,
+      "position": 3,
+      "backend_requests": {
+        "fpm": 1362,
+        "gateway4": 0,
+        "gateway64": 1362,
+        "worker": 0
+      },
+      "cpu_us": 1365.6388,
+      "component_cpu_us": {
+        "nginx": 80.7636,
+        "fpm": 1182.0852,
+        "gateway64": 102.79
+      },
+      "ticks": {
+        "nginx": 11,
+        "fpm": 161,
+        "gateway64": 14
+      },
+      "pss_mib": 81.529,
+      "component_pss_kib": {
+        "nginx": 6685,
+        "fpm": 44987,
+        "gateway64": 31814
+      },
+      "bytes": 20430,
+      "p50_ms": 1.452,
+      "p95_ms": 1.897,
+      "p99_ms": 2.058,
+      "requests": 1362,
+      "rps": 680.5860131399272,
+      "seconds": 2.00121656
+    },
+    {
+      "app": "laravel",
+      "clients": 1,
+      "mode": "gateway4",
+      "round": 4,
+      "position": 4,
+      "backend_requests": {
+        "fpm": 1284,
+        "gateway4": 1284,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 1386.2928,
+      "component_cpu_us": {
+        "nginx": 93.4579,
+        "fpm": 1191.5888,
+        "gateway4": 101.2461
+      },
+      "ticks": {
+        "nginx": 12,
+        "fpm": 153,
+        "gateway4": 13
+      },
+      "pss_mib": 72.7,
+      "component_pss_kib": {
+        "nginx": 6685,
+        "fpm": 44987,
+        "gateway4": 22773
+      },
+      "bytes": 19260,
+      "p50_ms": 1.55,
+      "p95_ms": 1.979,
+      "p99_ms": 2.115,
+      "requests": 1284,
+      "rps": 641.4746931663925,
+      "seconds": 2.00163781
+    },
+    {
+      "app": "laravel",
+      "clients": 64,
+      "mode": "worker",
+      "round": 4,
+      "position": 1,
+      "backend_requests": {
+        "fpm": 0,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 70784
+      },
+      "cpu_us": 352.3395,
+      "component_cpu_us": {
+        "nginx": 16.953,
+        "worker": 335.3865
+      },
+      "ticks": {
+        "nginx": 120,
+        "worker": 2374
+      },
+      "pss_mib": 70.609,
+      "component_pss_kib": {
+        "nginx": 6685,
+        "worker": 65619
+      },
+      "bytes": 1061760,
+      "p50_ms": 5.13,
+      "p95_ms": 6.987,
+      "p99_ms": 8.093,
+      "requests": 70784,
+      "rps": 11787.926083049437,
+      "seconds": 6.004788247
+    },
+    {
+      "app": "laravel",
+      "clients": 64,
+      "mode": "fpm",
+      "round": 4,
+      "position": 2,
+      "backend_requests": {
+        "fpm": 20683,
+        "gateway4": 0,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 1156.0219,
+      "component_cpu_us": {
+        "nginx": 35.7782,
+        "fpm": 1120.2437
+      },
+      "ticks": {
+        "nginx": 74,
+        "fpm": 2317
+      },
+      "pss_mib": 50.461,
+      "component_pss_kib": {
+        "nginx": 6685,
+        "fpm": 44987
+      },
+      "bytes": 310245,
+      "p50_ms": 18.121,
+      "p95_ms": 22.015,
+      "p99_ms": 24.265,
+      "requests": 20683,
+      "rps": 3437.111120822404,
+      "seconds": 6.017553484
+    },
+    {
+      "app": "laravel",
+      "clients": 64,
+      "mode": "gateway64",
+      "round": 4,
+      "position": 3,
+      "backend_requests": {
+        "fpm": 21060,
+        "gateway4": 0,
+        "gateway64": 21060,
+        "worker": 0
+      },
+      "cpu_us": 1184.2355,
+      "component_cpu_us": {
+        "nginx": 23.2669,
+        "fpm": 1110.1614,
+        "gateway64": 50.8072
+      },
+      "ticks": {
+        "nginx": 49,
+        "fpm": 2338,
+        "gateway64": 107
+      },
+      "pss_mib": 81.529,
+      "component_pss_kib": {
+        "nginx": 6685,
+        "fpm": 44987,
+        "gateway64": 31814
+      },
+      "bytes": 315900,
+      "p50_ms": 17.615,
+      "p95_ms": 22.12,
+      "p99_ms": 25.7,
+      "requests": 21060,
+      "rps": 3500.022307324037,
+      "seconds": 6.017104507
+    },
+    {
+      "app": "laravel",
+      "clients": 64,
+      "mode": "gateway4",
+      "round": 4,
+      "position": 4,
+      "backend_requests": {
+        "fpm": 21620,
+        "gateway4": 21620,
+        "gateway64": 0,
+        "worker": 0
+      },
+      "cpu_us": 1165.1249,
+      "component_cpu_us": {
+        "nginx": 23.1267,
+        "fpm": 1092.9695,
+        "gateway4": 49.0287
+      },
+      "ticks": {
+        "nginx": 50,
+        "fpm": 2363,
+        "gateway4": 106
+      },
+      "pss_mib": 72.767,
+      "component_pss_kib": {
+        "nginx": 6685,
+        "fpm": 44987,
+        "gateway4": 22841
+      },
+      "bytes": 324300,
+      "p50_ms": 17.443,
+      "p95_ms": 20.309,
+      "p99_ms": 21.881,
+      "requests": 21620,
+      "rps": 3593.003297348484,
+      "seconds": 6.017250253
+    }
+  ]
+}
