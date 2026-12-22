@@ -105,7 +105,7 @@ function updatePanels() {
     if (one('#direction'))
         one('#direction').textContent = one('[data-metric][aria-current]').dataset.caption;
     if (one('.bench-preview'))
-        one('.bench-preview .inline-link').href = '/benchmarks?framework=' + chosen.framework;
+        one('.bench-preview .inline-link').href = '/benchmarks?framework=' + chosen.framework + '#workers';
 }
 selectors.forEach((link) =>
     link.addEventListener('click', (event) => {
@@ -113,7 +113,7 @@ selectors.forEach((link) =>
         event.preventDefault();
         if (link.hasAttribute('aria-current')) return;
         const url = new URL(link.href);
-        url.hash = '';
+        if (url.hash !== '#workers') url.hash = '';
         history.pushState(null, '', url);
         updatePanels();
     }),

@@ -33,13 +33,18 @@ location / {
 |---|---|---|
 | `request-cycle` | you want it to work with no changes | the application's bootstrap, every request |
 | `worker` | the bootstrap is expensive *and* the application resets its own state | a worker script, and state discipline |
-| `fork-per-request` | perfect isolation matters more than throughput | ~1 ms fork plus copy-on-write faults |
+| [`single-use`](1.1.0.md#what-single-use-isolation-guarantees) | each PHP request should run in a fresh child | application startup and process replacement per request |
+| [`fastcgi`](fastcgi.md) (routes only) | an existing PHP-FPM pool handles selected URLs | an extra hop and a separately managed FPM service |
+| `fork-per-request` | a standalone application can safely inherit a booted PHP process | fork and copy-on-write costs per request |
 
-`request-cycle` is the default and matches nginx + php-fpm. Start there, get the
-site running, and only then decide whether worker mode is worth what it asks.
+Start with `request-cycle`, the default, for an existing PHP application.
+It follows PHP-FPM's request lifecycle. Keep Magento and WordPress on
+request-cycle until you can verify a [worker reset strategy](worker-mode.md).
 
-Worker mode requires the application to reset state between requests.
-Use request-cycle for Magento and WordPress. See [worker mode](worker-mode.md).
+With [mixed pools](1.1.0.md#mixed-configuration), the HTTP master can
+select a worker, request-cycle, single-use or FastCGI route on each
+request. Size each native pool separately and account for external
+FPM capacity. See the [nginx comparison](gateway-benchmark.md).
 
 ## Stopping, and why the grace matters
 
@@ -109,7 +114,8 @@ the operator and the scraper can reach it.
 
 | watch | because |
 |---|---|
-| `phrust_pool_live` | Children that have entered their accept loop, by pool. A required pool at zero fails readiness. |
+| `phrust_pool_policy_info` | In a mixed deployment, check the configured mode for each pool. |
+| `phrust_pool_live` | Native children that have entered their accept loop. A required native pool at zero fails readiness. [Monitor PHP-FPM separately](fastcgi.md#monitoring). |
 | `phrust_pool_busy` / `phrust_pool_children` | equal means saturated and requests are queueing. Nothing else can see this: by the time PHP runs, the waiting is over, so a request that queued four seconds looks instantaneous from inside the application. |
 | `phrust_zygote_restarts_total` | above zero means the application crashed and was replaced. An alert, not a dashboard. |
 | `phrust_request_failures_total` | dispatches that produced no response |
@@ -138,9 +144,10 @@ an unknown body length as 32 MiB. It reserves output capacity per pool of
 budgets. Allocator overhead and temporary copies consume additional memory.
 Static downloads stream from disk. See [request limits](configuration.md#request-limits).
 
-Measured on Magento with a resident worker, Σ PSS: about 65 MB for one worker
-and 130 MB for eight, so roughly 12 MB per additional worker beyond the first.
-Measure your own before sizing a host on it.
+On the [Magento category test](1.1.0-benchmarks.md), 32 emCube workers
+used 2,310.8 MiB under load. A single-use pool with 32 slots used
+399.8 MiB under load. Both exceeded 2.4 GiB during startup or warmup.
+Check both steady use and startup peaks on your own application.
 
 ## Constraints worth knowing before you commit
 
@@ -151,9 +158,9 @@ where it belongs.
   request path for a ~1.85× gain, and gives up the master's ability to absorb a
   slow client. Total-time budgets bound the exposure — 5 s idle, 10 s request
   head — but N hostile connections can still occupy N children for 10 s at a
-  time. Behind a connection-buffering proxy only. It is also mutually exclusive
-  with fallback and route pools, which need the master to decide; setting them
-  together warns at startup and the pools are not started. A stop signal ends
+  time. Behind a connection-buffering proxy only. Mixed routing rejects
+  direct mode. In legacy worker configurations, setting it alongside
+  fallback or route pools produces a warning and skips those pools. A stop signal ends
   the children without a drain — see the shutdown section above.
 - **`pool.preboot` refuses to start if the worker script opened a socket.** Every
   child would inherit it and their protocol streams would interleave. That is
@@ -173,11 +180,19 @@ where it belongs.
   Magento and WordPress; if you configured phrust by hand and your application
   accepts uploads, add it, because without it an upload that lands a `.php` in
   a writable directory is remote code execution.
-- **PHP fatals retire the child in every mode.** The next request can
+- **PHP fatals retire the child in native modes.** The next request can
   incur a cold boot. See [the failure model](internals/failure-model.md#php-errors-and-worker-retirement).
+- **[PHP-FPM routes](fastcgi.md) depend on a separate service.**
+  Check shared controller paths and socket permissions before switching
+  traffic. An unreachable FPM socket makes the whole service fail
+  `/ready`. Coordinate PHP-FPM restarts and capacity separately.
 - **Linux only.** The design depends on `fork()` semantics.
 
 ## Release and rollback
+
+When [upgrading from 1.0.x](1.1.0.md#install-or-upgrade), update the binary
+before enabling mixed routes. Restore the previous configuration with
+the old binary on rollback. A 1.0.x server rejects the new fields.
 
 1. Build both binaries from a reviewed revision with `cargo build --locked
    --release -p phrust` in the matching PHP images. Record the revision,

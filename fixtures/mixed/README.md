@@ -1,6 +1,6 @@
 # Same URL, different PHP processes
 
-The [Phrust 1.1.0 preview configuration](phrust.toml) keeps one worker
+The [Phrust 1.1.0 configuration](phrust.toml) keeps one worker
 for catalog reads. Its `methods = ["GET", "HEAD"]` rule sends a catalog
 POST to the single-use default. A separate single-use pool handles checkout
 even for GET requests.

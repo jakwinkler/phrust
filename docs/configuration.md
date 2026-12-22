@@ -5,10 +5,11 @@ file settings. A declared `single-use` default rejects a conflicting
 `--mode` override. Unknown Phrust configuration keys fail validation. The optional
 [shared cache and session store](shared-store.md) uses a `[store]` table.
 Omit it to keep PHP's existing session backend and disable shared storage.
-See the [section-by-section reference](https://phrust.dev/docs/configuration)
-for the released configuration format. The 1.1 preview adds
-[mixed process pools](1.1.0.md#mixed-configuration) and
-[HTTP method isolation](#http-method-isolation).
+See the [section-by-section reference](https://phrust.dev/docs/configuration).
+Phrust 1.1.0 adds
+[mixed process pools](1.1.0.md#mixed-configuration),
+[HTTP method isolation](#http-method-isolation) and
+[routes to PHP-FPM](fastcgi.md).
 
 ```bash
 phrust serve --config /etc/phrust.toml
@@ -52,7 +53,7 @@ mode     = "request-cycle"
 
 # Optional with mode = "worker" and a ZTS build.
 # in_process = true
-# Optional with an RC2-compatible worker script. Default is "cgi".
+# Optional with a worker script that accepts native input. Default is "cgi".
 # request_format = "native"
 
 # Optional. Unset, it follows the model: never recycle under "worker",
@@ -325,6 +326,12 @@ blocked I/O in process-isolated pools. On expiry the kernel kills that child. Th
 The server never retries the request. An application may already have committed
 changes. Set this above legitimate request durations including cleanup.
 
+On [FastCGI routes](fastcgi.md#fastcgi-timeouts), `server.request_timeout`
+limits the socket connection and exchange together by default. Per-route
+`connect_timeout` and `read_timeout` can set separate connection and idle
+read limits. Phrust returns 504 on expiry and closes the socket. PHP-FPM
+controls execution limits and its process may continue running.
+
 PHP's `max_execution_time` applies independently. In `fork-per-request`
 mode the zygote pauses PHP's timer after bootstrap. Each child starts a
 fresh execution timer using the effective PHP settings for that script,
@@ -345,13 +352,16 @@ single blocked thread in a healthy pool still reduces capacity. Alert on
 The master accepts up to 1,024 concurrent HTTP connections. Request headers
 have 10 seconds, dynamic bodies 30 seconds, and admission to a child 10
 seconds. A stalled upload returns 408. An oversized upload returns 413.
-A full upload budget or expired queue wait returns 503. If the IPC exchange
-itself exceeds the watchdog time plus five seconds, the master returns 504.
+A full upload budget or expired queue wait returns 503. If a native IPC
+exchange exceeds the watchdog time plus five seconds, the master returns 504.
 
-PHP input and buffered output each have a 32 MiB limit. Response headers are
-limited to 256 KiB and 1,024 entries. Exceeding an output limit discards the
-response and retires the child. PHP `flush()` cannot stream through this
-buffer. Serve larger downloads as static files, which stream in both modes.
+PHP input and buffered output each have a 32 MiB limit. Embedded PHP
+response headers are limited to 256 KiB and 1,024 entries. Exceeding an
+output limit discards the response and retires the native child. FastCGI
+response headers are limited to 64 KiB and 256 lines, including any
+status line. A larger response fails with 502 and FPM manages the child.
+PHP `flush()` cannot stream through this buffer. Serve larger downloads
+as static files.
 
 ## Stopping
 
@@ -394,12 +404,17 @@ Three endpoints on a **separate listener**:
 | | |
 |---|---|
 | `/health` | the master is answering. Liveness, and it claims nothing more. |
-| `/ready` | Each pool has a live worker within its deadline and the master is accepting traffic. Saturation alone keeps readiness green. |
+| `/ready` | The master accepts traffic, each native pool has a live worker within its deadline and each configured FastCGI socket accepts a connection. |
 | `/metrics` | Prometheus text format. |
 
-`phrust_pool_live` counts children that have reached the request loop.
+For native pools, `phrust_pool_live` counts children that have reached the request loop.
 Compare it with configured capacity in `phrust_pool_children`. The supervisor
 stops the service if a required pool has no live child for 120 seconds.
+
+For [FastCGI routes](fastcgi.md#monitoring), `phrust_pool_children` counts
+Phrust's configured slots. PHP-FPM tracks its own live children and
+restarts. The socket readiness check closes the connection without
+executing PHP.
 
 Compare `phrust_pool_busy` against `phrust_pool_children`.
 Equal values mean the pool is saturated. Check `phrust_pool_queued` to see
@@ -476,6 +491,8 @@ to the callback and PHP gets a minimal `$_SERVER`. With CGI input the
 callback receives no arguments and the full CGI environment is built.
 Use an optional argument to support both. See the [worker example](native-request.md).
 `PHRUST_REQUEST_FORMAT` exposes the configured format to PHP.
+This option changes the input to an embedded worker. To connect to an
+external pool, use [`mode = "fastcgi"`](fastcgi.md) on a route.
 
 Native format requires worker mode and a worker script. It works with
 process workers, direct workers, preboot and in-process ZTS workers.
@@ -514,7 +531,7 @@ second for PHP threads to finish shutdown before exiting with an error.
 Start with **[AMPHP (Experimental)](amphp.md)** for a runnable two-request
 example and the cleanup rules for shared framework services.
 
-`pool.amphp` defaults to `false`. This branch includes an optional driver
+`pool.amphp` defaults to `false`. The source includes an optional driver
 for explicitly asynchronous PHP workers. Build with ZTS PHP and
 `cargo build --locked --release -p phrust --features amphp`. A regular
 build rejects an enabled AMPHP configuration before listening.
@@ -584,7 +601,7 @@ with the supplied AmpScheduler. Turning the option on cannot convert
 ordinary PHP workers or blocking PDO calls. Handlers on the same thread
 share globals and application services. Extension state can also be shared.
 See the [Symfony and Laravel measurements](rc2-kernels.md) for a stateless
-pattern and its limits. Use this branch only for local testing.
+pattern and its limits. Use this experimental driver only for local testing.
 
 ### `direct`
 
@@ -596,10 +613,10 @@ The trade is that `SO_REUSEPORT` balances connections rather than requests: a
 long-lived keep-alive connection stays with the child that accepted it, so an
 uneven spread of connections is an uneven spread of load.
 
-With the master out of the request path, settings the master would have acted
-on per request are disarmed, and phrust warns about each at startup:
-`pool.fallback_children` and `pool.route` pools are not started, and a
-non-default `server.shutdown_grace` has no drain to run. See
+Mixed routes require the master and reject direct mode. In a legacy
+worker configuration Phrust warns and skips `pool.fallback_children`
+and `pool.route` pools. A non-default `server.shutdown_grace` also
+produces a warning because direct mode has no master drain. See
 [worker mode](worker-mode.md#direct-mode) and
 [deployment](deployment.md#stopping-and-why-the-grace-matters).
 
@@ -608,11 +625,10 @@ non-default `server.shutdown_grace` has no drain to run. See
 How a request is isolated from the next one — really, *what gets torn down*
 between them. This is the setting that decides phrust's performance character.
 
-**`worker`** — nothing is torn down. The application boots once and drives the
-loop itself through `phrust_handle_request()`; only SAPI state cycles between
-requests. The only model that avoids rebuilding your application, and the only
-one that can beat php-fpm. Needs a worker script and an application that
-tolerates its own state surviving. See [worker mode](worker-mode.md).
+**`worker`** boots the application once and drives the loop through
+`phrust_handle_request()`. Phrust cycles PHP request state. The worker
+script must reset request-specific application state between calls.
+See [worker mode](worker-mode.md).
 
 **`request-cycle`** (the default) — children persist and each request runs a complete
 PHP request cycle: `php_request_startup`, the script, `php_request_shutdown`.
@@ -620,7 +636,7 @@ The shutdown destroys everything userland created, so an application that
 assumes one request per process works unchanged. This is what php-fpm does, and
 it measures **456 req/s on Magento against php-fpm's 437**.
 
-**`single-use` (1.1 preview)** runs a normal PHP request cycle and retires
+**`single-use`** runs a normal PHP request cycle and retires
 the child after one request. The master verifies retirement and discards
 the child socket. The client can keep the HTTP connection open. This mode
 requires `php.docroot` and a public controller. It rejects worker scripts,
@@ -673,6 +689,11 @@ operating system memory budget as well.
 The concurrency limit: one child serves one request at a time, exactly like a
 static php-fpm pool.
 
+When sizing a mixed deployment, add the default, fallback and native route
+capacities. Budget external FPM children separately. Phrust's
+[`fastcgi` slots](fastcgi.md#route-settings-and-limits) control concurrent
+exchanges with the external service.
+
 In worker mode with the HTTP master, phrust sizes the Tokio runtime at one
 thread per eight PHP children, rounding up. It counts the main pool, route
 pools and fallback pool together and caps that count at the number of
@@ -683,7 +704,7 @@ Set `TOKIO_WORKER_THREADS` in the server environment to override the thread
 count. If the master also serves substantial static traffic, benchmark that
 traffic together with PHP requests when choosing the setting.
 
-### `[[pool.route]]` in the 1.1 preview
+### `[[pool.route]]` in mixed configurations
 
 A `single-use` default or any new routing field opts the whole plan into
 mixed process routing. Declare a mode on every route. The default may use
@@ -695,32 +716,84 @@ existing inheritance and longest-prefix behavior.
 
 | Route field | Meaning |
 |---|---|
-| `mode` | Choose `worker`, `request-cycle` or `single-use`. |
-| `children` | Positive slot count for this pool, default 4. Add the default, fallback and all route capacities to size the service. |
+| `mode` | Choose `worker`, `request-cycle`, `single-use` or [`fastcgi`](fastcgi.md). Only routes can use `fastcgi`. |
+| `children` | Positive slot count for this pool, default 4. For FastCGI this limits concurrent exchanges. PHP-FPM sets its own process count. |
+| `socket` | Absolute Unix socket path. Required for FastCGI and invalid for other modes. |
+| `fastcgi` | Optional [FastCGI settings](#fastcgi-route-settings) for this route only. |
 | `prefix` | Absolute literal path matched on segment boundaries. Mutually exclusive with `matches`. |
 | `matches` | Nonempty list of one-key path selectors. Use `exact`, `prefix`, `glob` or `regex`. All entries share one pool. |
 | `name` | Unique metrics label. Required for `matches`. With a simple prefix the label defaults to that prefix. |
 | `methods` | [HTTP method allowlist](#http-method-isolation) for a worker route with a single-use default. Omitting it allows all methods on that route. |
-| `index` | Public PHP file relative to `php.docroot`. Defaults to `php.index`. It supplies public script metadata in worker mode and executes directly for fresh request cycles. |
+| `index` | PHP file relative to `php.docroot` or the route's `fastcgi.docroot` if set. Defaults to `php.index`. Provides worker metadata or the fixed controller to execute. |
 | `worker` | Required bootstrap script for a worker. Omit for all other modes. |
 | `request_format` | Workers inherit the pool input format unless overridden. Fresh cycles always use CGI. |
-| `requests_per_child` | Mixed routes use their own mode's default when omitted. Single-use always means one. |
-| `env` | Environment variables added to this pool's inherited process environment. |
+| `requests_per_child` | Native routes use their own mode's default when omitted. Single-use always means one. |
+| `env` | Environment variables added to a native pool's inherited process environment. |
 
-A stronger explicit isolation policy takes priority over a more specific
-resident path. The default applies only after explicit selection. Configure
+FastCGI routes accept all methods. Omit `methods`, `worker`, `request_format`,
+`requests_per_child` and `env`. Configure PHP startup, users and child
+recycling in [PHP-FPM](fastcgi.md#configure-php-fpm).
+
+Explicit modes take priority over path specificity in descending order
+of `single-use`, `request-cycle`, `fastcgi`, then `worker`.
+The default applies only after explicit selection. Configure
 `pool.fallback_children` above zero for any `[[routing.fallback]]` rules.
 Real PHP files other than the selected public controller can execute only
 when their selected pool is single-use. See the [complete routing example](1.1.0.md#several-paths-one-pool)
 for pattern syntax, precedence and path decoding.
 
+#### FastCGI route settings
+
+These optional tables belong to the immediately preceding
+`[[pool.route]]` with `mode = "fastcgi"`. The route still needs its own
+`socket`. For example, an admin controller under the main document root
+can receive a Magento store code and its own response timeout.
+
+```toml
+[[pool.route]]
+prefix = "/admin"
+mode = "fastcgi"
+socket = "/run/php/magento-admin.sock"
+
+[pool.route.fastcgi]
+connect_timeout = 5
+read_timeout = 120
+
+[pool.route.fastcgi.params]
+MAGE_RUN_CODE = "default"
+MAGE_RUN_TYPE = "store"
+```
+
+| Field under `[pool.route.fastcgi]` | Behavior |
+|---|---|
+| `docroot` | Absolute local directory for the fixed `index`. Defaults to `php.docroot`. Public static files and generated asset rules keep the global root. |
+| `split_path_info` | A regular expression with two captures for the exact controller and the remaining slash-prefixed suffix. A bare controller has no `PATH_INFO`. Other mismatches return 404. |
+| `connect_timeout` | Positive integer seconds to establish the connection. When set alone, `server.request_timeout` then covers the exchange. |
+| `read_timeout` | Positive integer seconds of inactivity while reading from FPM. Replaces the overall exchange deadline. Sending still uses `server.request_timeout`. |
+| `params` | Table of FastCGI parameter names and string values. Phrust supplies the standard CGI fields automatically. |
+
+With neither timeout set, `server.request_timeout` covers the connection
+and response together after admission. See [FastCGI timeouts](fastcgi.md#fastcgi-timeouts).
+
+Use the [parameter reference](fastcgi.md#fastcgi-parameters) for supported
+`$variables`, fixed HTTPS and server overrides, and restrictions on
+`PHP_VALUE` and `PHP_FLAG`. Use a separate FPM pool when PHP settings
+differ between routes because they can persist in reused FPM children.
+The [Magento walkthrough](fastcgi.md#magento-and-nginx) maps nginx's main
+FastCGI directives and demonstrates a fixed script outside `pub/`.
+For nginx-style front controller rewrites, set
+`DOCUMENT_URI = "$fastcgi_script_name"` and `PATH_INFO = ""` in the
+parameter table. The original `REQUEST_URI` is preserved. An empty
+`PATH_INFO` conflicts with `split_path_info`.
+
 #### HTTP method isolation
 
-In the **1.1 preview**, set `mode = "single-use"` in `[pool]` and
+Set `mode = "single-use"` in `[pool]` and
 `methods = ["GET", "HEAD"]` on each `[[pool.route]]` with `mode = "worker"`.
 The [complete example](1.1.0.md#mixed-configuration) keeps catalog reads
 warm and gives every dynamic POST a fresh child, including POSTs to the
-same catalog URL. It has no reusable `request-cycle` routes.
+same catalog URL. It has no reusable `request-cycle` or `fastcgi` routes.
+Either can accept a POST on its own paths.
 
 - If present, `methods` must contain one or more distinct, case-sensitive
   HTTP method tokens. List HEAD explicitly if it should reuse a worker.
@@ -730,4 +803,4 @@ same catalog URL. It has no reusable `request-cycle` routes.
 - A GET can still perform a sensitive action. Use an explicit `single-use`
   route to isolate that path for all methods, even under a worker prefix.
 
-[Compare GET and POST in the interactive preview](https://phrust.dev/docs/1.1.0#http-methods).
+[Compare GET and POST in the route picker](https://phrust.dev/docs/1.1.0#http-methods).

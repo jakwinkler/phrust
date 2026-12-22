@@ -30,6 +30,7 @@ verify_rollback() {
     test "$("$previous/phrust" --version)" = "phrust $version"
     python3 -B tests/rollback.py "$previous/phrust" "$bin"
 }
+verify_rollback 1.0.1 78b87dba4fc8 8d17798ea74bf8187d118b9cf214871ed1198fba739cdc26542d2900fb21c37b
 verify_rollback 1.0.0 fd99c284caec e2fe9fc35a26b06e9793aeb065d9c2b4c849c9708ce3856d91b4208f01fa7de3
 verify_rollback 1.0.0-rc1 0d5a44b19a64 5691920522c2e0adf5f0273c024ae05d13228cc969334c6e91787e8804822864
 python3 -B tests/production.py "$bin"

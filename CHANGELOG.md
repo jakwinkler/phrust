@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 (unreleased)
+## 1.1.0 (2026-12-22)
 
 - Mix single-use children, reusable request cycles and resident workers
   under one process-based HTTP master. Select a pool on each request by
@@ -8,8 +8,23 @@
   in `phrust_pool_policy_info`.
 - Support per-route controllers, recycling limits and method restrictions
   on worker routes with a single-use default.
+- Route selected paths to an existing PHP-FPM Unix socket with
+  [FastCGI](docs/fastcgi.md). Limit concurrent exchanges per route and
+  check socket availability through `/ready`. Configure route-specific
+  parameters, timeouts and path splitting for [Magento-style controllers](docs/fastcgi.md#magento-and-nginx).
 - Add optional local Composer packages for serial PHP workers, Symfony 7.4
   and Laravel 13 with request cleanup and configuration revision callbacks.
+
+Existing 1.0.x configurations keep their defaults. Upgrade the binary
+before adding [mixed routes or HTTP method rules](docs/1.1.0.md).
+Restore the old configuration when rolling back to 1.0.x. Mixed routing
+uses the process-based master. In-process, direct and experimental AMPHP
+workers run separately.
+
+The [gateway comparison](docs/gateway-benchmark.md) and
+[32-child isolation study](docs/1.1.0-benchmarks.md) used development
+builds. See [verification and rollout checks](docs/1.1.0.md#verification-and-release-criteria)
+before moving checkout or payment traffic.
 
 ## 1.0.1 (2026-12-17)
 

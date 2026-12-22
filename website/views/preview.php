@@ -7,8 +7,8 @@ $video = VIDEOS[$intro['key']];
     <h1><?= h($guide['title']) ?></h1>
     <p class="lead"><?= h($guide['lead']) ?></p>
     <div class="version-note">
-      <span><?= icon('flask',16) ?> 1.1.0-dev</span>
       <a href="/docs">Stable installer · <?= h(INSTALL_VERSION) ?> <?= icon('arrow',15) ?></a>
+      <?= plainLink(REPO.'/releases/tag/v1.1.0', 'Release notes', 'up') ?>
       <?= plainLink('#http-methods', $guide['method_title'], 'down') ?>
     </div>
     <h2><a href="#single-use-video"><?= h($video['title']) ?></a></h2>
@@ -54,7 +54,9 @@ $video = VIDEOS[$intro['key']];
 </fieldset>
 <div class="preview-jumps">
   <?= plainLink('#configuration','See the 32-slot TOML','down') ?>
+  <?= plainLink('#fastcgi','Route to PHP-FPM','down') ?>
+  <?= plainLink('#gateway','PHP-FPM benchmarks','down') ?>
   <?= plainLink('#try','Test GET and POST','down') ?>
   <?= plainLink('#measurements','Checkout memory','down') ?>
-  <?= plainLink('#plans','Release plans','down') ?>
+  <?= plainLink('#plans','Deployment checks','down') ?>
 </div>

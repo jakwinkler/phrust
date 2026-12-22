@@ -38,7 +38,8 @@ function robots(): string
 function homepageMarkdown(): string
 {
     return '# Phrust '.VERSION."\n\nA Rust HTTP/1.1 server with embedded PHP. Start with a fresh PHP request cycle. "
-        ."Persistent workers need application state cleanup between requests. A warm parent can also fork a child per request.\n\n"
+        ."Persistent workers need application state cleanup between requests. A warm parent can also fork a child per request. "
+        ."Use [mixed pools](".ORIGIN."/docs/1.1.0.md) to choose warm workers, fresh PHP processes or PHP-FPM by route.\n\n"
         .markdownVideo('overview')
         ."## Install on Linux x86-64\n\nIncludes PHP 8.5.13 ZTS. Requires glibc 2.35 or later and libgcc. Run the final two commands in your project.\n\n"
         ."```sh\n".INSTALL."\n".CLI_START."\n```\n\n"
@@ -171,6 +172,7 @@ function openApi(): array
         '/.well-known/search'=>['searchGuides', 'Search the Phrust documentation in Markdown', 'text/markdown'],
         '/search.json'=>['searchJson', 'Search for guides by keyword', 'application/json'],
         '/benchmarks.json'=>['workerBenchmarks', 'Read RC1 Symfony and Laravel worker measurements', 'application/json'],
+        '/benchmarks/gateway.json'=>['gatewayBenchmarks', 'Compare nginx, PHP-FPM and Phrust 1.1.0-dev workers', 'application/json'],
         '/benchmarks/modes.json'=>['executionModes', 'Compare RC2 execution modes by route', 'application/json'],
         '/benchmarks/soak.json'=>['cacheSoak', 'Read the eight-hour cache soak report', 'application/json'],
         '/benchmarks/emcube.json'=>['storefrontSoak', 'Read the emCube soak and browser checks', 'application/json'],

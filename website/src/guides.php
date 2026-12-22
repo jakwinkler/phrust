@@ -11,6 +11,14 @@ SH;
 const ZTS_BUILD = 'docker build -t phrust-dev-zts -f docker/Dockerfile.zts docker';
 const INSTALL = 'curl -fsSL https://phrust.dev/install.sh | sh';
 const CLI_START = "phrust init .\nphrust serve --config phrust.toml";
+const FASTCGI_ROUTE = <<<'TOML'
+[[pool.route]]
+name = "admin"
+prefix = "/admin"
+mode = "fastcgi"
+socket = "/run/php/magento-admin.sock"
+children = 4
+TOML;
 const GUIDE_GROUPS = [
     'Get started' => ['/docs','/docs/modes','/docs/frameworks'],
     'Run an app' => ['/docs/workers','/docs/amphp','/docs/configuration','/docs/storage','/docs/deployment'],
@@ -100,7 +108,7 @@ function markdown(array $page): string
             } else {
                 [$language, $code] = $block;
                 $tag = match ($language) {
-                    'Shell' => 'bash', 'PHP' => 'php', 'TOML' => 'toml', 'Python' => 'python', 'nginx' => 'nginx', default => 'text',
+                    'Shell' => 'bash', 'PHP' => 'php', 'TOML' => 'toml', 'INI' => 'ini', 'Python' => 'python', 'nginx' => 'nginx', default => 'text',
                 };
                 $text .= "\x60\x60\x60".$tag."\n".$code."\n\x60\x60\x60\n\n";
             }
@@ -114,7 +122,14 @@ function markdown(array $page): string
 
 function benchmarkMarkdown(array $report): string
 {
-    $text = "# Worker benchmarks\n\nRC1 · {$report['date']} · PHP {$report['php']} · {$report['workers']} workers · {$report['connections']} connections · {$report['samples']} × {$report['seconds']} seconds. Median after warmup.\n\n";
+    $text = "# PHP benchmarks\n\n## Phrust 1.1.0-dev behind nginx\n\n".GATEWAY_FINDING."\n\n"
+        .GATEWAY_SETUP."\n\n".GATEWAY_SCOPE."\n\n";
+    foreach (GATEWAY_METRICS as $field=>[$name, , , $caption]) {
+        $text .= "### $name · $caption\n\n".markdownTable(gatewayTable($field));
+    }
+    $text .= "[Forwarding costs and method](".ORIGIN."/docs/1.1.0#gateway) · [96 samples and medians]("
+        .ORIGIN."/benchmarks/gateway.json) · [CSV](".ORIGIN."/benchmarks/gateway.csv)\n\n";
+    $text .= "## Phrust vs FrankenPHP\n\nRC1 · {$report['date']} · PHP {$report['php']} · {$report['workers']} workers · {$report['connections']} connections · {$report['samples']} × {$report['seconds']} seconds. Median after warmup.\n\n";
     $text .= $report['notes']."\n\n| Framework | Route | Server | Req/s | PSS MiB | Cycles/req | CPU µs/req | p50 ms | p95 ms | p99 ms |\n|---|---|---|---:|---:|---:|---:|---:|---:|---:|\n";
     foreach ($report['routes'] as $route) {
         foreach ($route['servers'] as $server=>$series) {
@@ -142,7 +157,10 @@ function agentIndex(array $guides, bool $full): string
         $label = isset($guide['label']) ? ' ('.$guide['label'].')' : '';
         $text .= "- [{$guide['title']}$label](".ORIGIN.$url.".md) - {$guide['lead']}\n";
     }
-    $text .= "\n## Measurements\n\n- [Method and medians](".ORIGIN."/benchmarks.md)\n- [Worker runs as JSON](".ORIGIN."/benchmarks.json)\n- [Worker runs as CSV](".ORIGIN."/benchmarks.csv)\n";
+    $text .= "\n## Measurements\n\n- [Method and medians](".ORIGIN."/benchmarks.md)\n"
+        ."- [1.1.0-dev behind nginx, PHP-FPM and resident workers](".ORIGIN."/benchmarks/gateway.json)\n"
+        ."- [All 96 nginx samples](".ORIGIN."/benchmarks/gateway.csv)\n"
+        ."- [RC1 worker runs as JSON](".ORIGIN."/benchmarks.json)\n- [RC1 worker runs as CSV](".ORIGIN."/benchmarks.csv)\n";
     $text .= "- [RC2 throughput by mode](".ORIGIN."/benchmarks/modes.json)\n- [RC2 samples by mode](".ORIGIN."/benchmarks/modes.csv)\n";
     $text .= "- [Eight-hour soak summary](".ORIGIN."/benchmarks/soak.json)\n- [Soak samples](".ORIGIN."/benchmarks/soak.csv)\n";
     $text .= "- [24-hour emCube soak and separate Chromium checks](".ORIGIN."/benchmarks/emcube.json)\n- [emCube minute samples](".ORIGIN."/benchmarks/emcube.csv)\n";

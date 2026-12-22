@@ -100,6 +100,7 @@ jobs:
             php -n php/core/tests/lifecycle.php
             cargo build --locked --release -p phrust
             python3 -B tests/mixed_pools.py target/release/phrust
+            python3 -B tests/fastcgi.py target/release/phrust
             python3 -B tests/isolation_pool.py target/release/phrust
             python3 -B tests/core.py target/release/phrust --process-only
             python3 tests/native_request.py target/release/phrust --process-only
@@ -108,6 +109,17 @@ jobs:
             python3 tests/native_frameworks.py target/release/phrust --process-only
             COMPOSER_ALLOW_SUPERUSER=1 python3 -B tests/framework_adapters.py target/release/phrust --process-only
           '
+
+      # Use the same unprivileged account for FPM and the worker so both can
+      # write fixture sessions. Keep the framework paths used by their caches.
+      - name: Symfony and Laravel sessions across PHP-FPM and Phrust
+        run: |
+          docker run --rm --network none -u "$(id -u):$(id -g)" -w /work \
+            -v "$PWD:/work:ro" -v "$PWD/apps:/fixtures:ro" --tmpfs /work/apps:mode=1777 \
+            phrust-dev:ci bash -ec '
+              cp -R /fixtures/{symfony,laravel} apps/
+              python3 -B tests/fastcgi.py target/release/phrust --frameworks
+            '
 
       - name: Release HTTP and lifecycle regressions
         run: |
@@ -169,10 +181,11 @@ jobs:
       # The book needs no PHP, so it does not need the container.
       - name: Install mdBook
         run: cargo install mdbook --locked --version 0.5.4
-      - name: Verify the recorded isolation trials and offline chart
+      - name: Verify the recorded isolation and gateway trials and offline charts
         run: |
           python3 -B tests/isolation_memory.py
           python3 -B tests/isolation_results.py
+          python3 -B tests/gateway_results.py
           python3 -B bench/isolation_chart.py --out "$RUNNER_TEMP/1.1.0-memory.html"
           cmp "$RUNNER_TEMP/1.1.0-memory.html" docs/assets/1.1.0-memory.html
       - name: Build the book
@@ -196,7 +209,7 @@ jobs:
       - name: Build Linux x86-64 package with embedded PHP
         run: bash website/deploy/build-release.sh
 
-      - name: Verify install, HTTP behavior and rollback to 1.0.0 and RC1
+      - name: Verify install, HTTP behavior and rollback to 1.0.1, 1.0.0 and RC1
         run: bash tests/ci/verify-package.sh
 
       - name: Compare session lifecycle with a pinned FrankenPHP build

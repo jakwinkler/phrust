@@ -19,18 +19,22 @@ A shell, when you want one:
 docker compose run --rm dev bash
 ```
 
-## Verify the 1.1 preview
+## Verify mixed pools and worker adapters
 
-Run these inside the standard development image. The final adapter check
-uses disposable copies of the Laravel and Symfony fixtures installed by
-`bash tests/setup-apps.sh`. Install those fixtures in a test checkout.
-The mixed-pool and core checks create their own temporary applications.
+Run these inside the standard development image. The framework checks
+use the Laravel and Symfony fixtures installed by `bash tests/setup-apps.sh`.
+Install those fixtures as a regular user in a disposable checkout.
+The mixed-pool, FastCGI and core checks create their own temporary applications.
+The [FastCGI test](fastcgi.md#try-it-locally) starts a private PHP-FPM
+pool using the development image's `php-fpm` executable.
 
 ```bash
 cargo build --locked --release -p phrust
 php -n php/core/tests/lifecycle.php
 python3 -B tests/mixed_pools.py target/release/phrust
+python3 -B tests/fastcgi.py target/release/phrust
 python3 -B tests/core.py target/release/phrust --process-only
+python3 -B tests/fastcgi.py target/release/phrust --frameworks
 python3 -B tests/framework_adapters.py target/release/phrust --process-only
 ```
 
@@ -219,14 +223,17 @@ It has read-only repository access. It never tags, publishes or deploys.
   PHP ZTS and both store modes. Missing Laravel or Symfony fixtures fail this job.
   The two Magento tests need an isolated installation, MariaDB and OpenSearch.
   Run those separately using [the application guide](testing-real-applications.md).
-- **Docs build** renders the book with mdBook 0.5.4.
+- **Docs build** checks the recorded process isolation and gateway
+  measurements, verifies the offline charts and renders the book with
+  mdBook 0.5.4.
 - **Linux package and rollback** builds the Linux x86-64 archive and checks
   the executable, version, checksum and license files. It exercises a temporary
   installer on loopback HTTPS as root and UID 10001 in separate Debian containers.
   It also checks a bad digest, an existing file, repeat installation, PHP startup,
-  HEAD followed by GET, and shutdown. It verifies LMDB continuity through
-  1.0.0 → candidate → 1.0.0 and RC1 → candidate → RC1 on separate disposable
-  databases. It runs HTTP and Chromium
+  HEAD followed by GET, and shutdown. It verifies LMDB continuity by
+  upgrading from 1.0.1, 1.0.0 and 1.0.0-rc1 to the candidate, then rolling
+  back to each starting version on a separate disposable database.
+  It runs HTTP and Chromium
   tests against the extracted binary and keeps the archive and checksum for 14 days.
 
 A version tag must match the Cargo workspace version, with an optional leading
@@ -249,7 +256,7 @@ NODE_PATH="$PWD/target/browser/node_modules" bash tests/ci/browser.sh target/ver
 ```
 
 The build downloads PHP and build dependencies. Rollback uses the pinned
-1.0.0 and RC1 archives with independent SHA-256 checks. The installer
+1.0.1, 1.0.0 and 1.0.0-rc1 archives with independent SHA-256 checks. The installer
 checks run in containers with external networking disabled. The live installer
 stays untouched. After publishing, `bash website/tests/install.sh` without
 arguments separately tests the public download. The weekly and extended

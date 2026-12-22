@@ -49,7 +49,7 @@ bootstrap you skip is a smaller share of the total.
 
 ## The worker script
 
-Use the [RC2 worker](fixtures/laravel/public/phrust-worker.php). Existing
+Use the [Laravel worker](fixtures/laravel/public/phrust-worker.php). Existing
 installations must merge these changes into the copied worker script.
 A binary upgrade alone leaves that file unchanged.
 
@@ -62,7 +62,7 @@ store bindings after the response, clears resolved authentication guards
 and releases scoped instances in a `finally` block. Laravel saves the
 session through its own middleware before this cleanup.
 
-The RC2 worker supports `request_format = "native"` under `[pool]` and
+The worker supports `request_format = "native"` under `[pool]` and
 the default `"cgi"`. It uses `Request::capture()` in both cases. If you
 have custom worker code, review how your services reset before enabling
 worker mode. Keep request-cycle mode until you can verify guest and

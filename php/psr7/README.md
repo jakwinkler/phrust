@@ -1,15 +1,15 @@
 # Phrust PSR-7 worker
 
 This optional Composer package adapts Phrust workers to PSR-7 using Guzzle
-PSR-7 3.x. It has no dependency on the Phrust cache package. It is local to
-the RC2 branch.
+PSR-7 3.x. It has no dependency on the Phrust cache package. It ships in
+the Phrust repository.
 
-In your application, register this checkout as a local path repository.
+In your application, register the `v1.1.0` checkout as a local path repository.
 Replace the path with the absolute path to the checkout on your machine.
 
 ```sh
-composer config repositories.phrust-psr7 path /path/to/phrust/php/psr7
-composer require 'phrust/psr7:@dev'
+composer config repositories.phrust-psr7 '{"type":"path","url":"/path/to/phrust/php/psr7","options":{"versions":{"phrust/psr7":"1.1.0"}}}'
+composer require 'phrust/psr7:^1.1'
 ```
 
 Save the following as `public/worker.php`.

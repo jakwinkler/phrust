@@ -56,9 +56,10 @@ SH],
             'next' => [
                 'Choose a lifecycle',
                 'Start with the default. Check a dynamic route and a static file before switching to workers. The server handles HTTP/1.1. Terminate HTTPS at a reverse proxy when exposing an application publicly.',
+                ['Link', '/docs/1.1.0#configuration', 'Mix warm workers, single-use processes and PHP-FPM routes'],
             ],
         ],
-        'links' => ['/install.sh'=>'Inspect the installer','/docs/amphp'=>'Build the experimental RC2 AMPHP worker','/docs/configuration'=>'Configure phrust.toml','/docs/modes'=>'Compare execution modes', '/docs/frameworks'=>'Framework setup', REPO.'/blob/HEAD/docs/development.md'=>'Build reference'],
+        'links' => ['/install.sh'=>'Inspect the installer','/docs/amphp'=>'Build the experimental AMPHP worker','/docs/configuration'=>'Configure phrust.toml','/docs/modes'=>'Compare execution modes', '/docs/frameworks'=>'Framework setup', REPO.'/blob/HEAD/docs/development.md'=>'Build reference'],
     ],
     '/docs/modes' => [
         'title' => 'Execution modes',
@@ -77,9 +78,14 @@ SH],
                 'Separate PHP processes are the default. With a ZTS build, `--in-process` runs the HTTP server and PHP threads in one process. It removes the socket handoff between Rust and PHP. A native extension crash can take down the whole server.',
             ],
             'http-methods' => [
-                'HTTP method isolation (1.1.0 preview)',
+                'HTTP method isolation',
                 'On one listener, keep GET and HEAD requests on warm catalog workers and send each POST to a fresh PHP process. A `single-use` child runs the front controller once and exits. Checkout can use this policy even for GET requests.',
                 ['Link', '/docs/1.1.0#http-methods', 'Try GET and POST on the same URL'],
+            ],
+            'fastcgi' => [
+                'PHP-FPM routes',
+                'Keep an existing PHP-FPM pool for a specific URL prefix while Phrust handles the rest of the site. FPM owns the PHP configuration and can reuse processes. Choose a native `single-use` route for a fresh process on every request.',
+                ['Link', '/docs/1.1.0#fastcgi', 'Route admin requests to PHP-FPM'],
             ],
             'fork' => [
                 'Fork per request',
@@ -139,7 +145,7 @@ TOML],
             'process-isolation' => [
                 'Process isolation in action',
                 ['Video', 'isolation', 'What happens when one PHP request stalls? Watch two workers serve eight requests while the third waits. After a one-second timeout, Phrust replaces just the stalled worker.'],
-                ['Link', '/docs/1.1.0#http-methods', 'Keep GET requests warm and isolate every POST (1.1.0 preview)'],
+                ['Link', '/docs/1.1.0#http-methods', 'Keep GET requests warm and isolate every POST'],
             ],
             'script' => [
                 'Write a worker',
@@ -180,7 +186,7 @@ SH],
             ],
             'amphp' => [
                 'AMPHP (Experimental)',
-                'An RC2 worker can overlap asynchronous waits. The AMPHP scheduler passes a separate input to each handler. Keep request data local. A shared application kernel must finish dispatch and cleanup before another request enters it. The regular loop above processes one request at a time.',
+                'An AMPHP worker can overlap asynchronous waits. The AMPHP scheduler passes a separate input to each handler. Keep request data local. A shared application kernel must finish dispatch and cleanup before another request enters it. The regular loop above processes one request at a time.',
             ],
             'recycle' => [
                 'Recycle deliberately',

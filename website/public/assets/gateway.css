@@ -1,0 +1,42 @@
+.benchmark-links {display:flex;flex-wrap:wrap;gap:8px 26px;margin:18px 0 42px}
+#workers + h2,#gateway .section-top {margin-top:12px}
+#gateway {padding-block:36px 42px;border-block:1px solid var(--line);margin-bottom:46px}
+#gateway .section-top {flex-wrap:wrap}
+#gateway p {max-width:94ch;margin-top:16px;line-height:1.6}
+#gateway details {margin:16px 0}
+#gateway summary {cursor:pointer;font-weight:580}
+#gateway summary:hover {color:var(--link)}
+.gateway-metrics {
+  min-width:0;margin:24px 0;padding:16px 24px 6px;display:flex;flex-wrap:wrap;column-gap:20px;
+  border:1px solid var(--line);border-radius:14px;background:var(--paper);box-shadow:var(--shadow)
+}
+.gateway-metrics legend,.gateway-metrics input {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.gateway-metrics label {font-size:15px;color:var(--muted);font-weight:550;cursor:pointer;padding:7px 0 10px;border-bottom:2px solid transparent}
+.gateway-metrics input:checked + label,.gateway-metrics label:hover {color:var(--link);border-color:var(--accent)}
+.gateway-metrics input:focus-visible + label {outline:3px solid var(--accent);outline-offset:3px}
+.gateway-panel {order:1;flex:0 0 100%;min-width:0;border-top:1px solid var(--line)}
+.gateway-metrics input:not(:checked) + label + .gateway-panel {display:none}
+#gateway .gateway-panel p {font-size:14px;margin:12px 0 18px;color:var(--muted)}
+.gateway-panel table {text-align:right;table-layout:fixed}
+.gateway-panel :is(th,td) {padding:12px 16px}
+.gateway-panel th:first-child {text-align:left;width:26%}
+.gateway-panel tbody th {font-size:15px;font-weight:580;border-top:1px solid var(--line)}
+.gateway-panel strong {font:600 16px/1.3 var(--mono);letter-spacing:-.03em}
+.gateway-panel .track,.gateway-panel .track span {display:block;height:7px;border-radius:4px}
+.gateway-panel .track {margin-top:7px}
+.gateway-panel .track span {background:var(--dim)}
+.gateway-panel tr:nth-child(2) .track span {background:#5487cf}
+.gateway-panel tr:nth-child(3) .track span {background:#329783}
+.gateway-panel tr:last-child .track span {background:var(--accent)}
+@media(max-width:740px) {
+  .gateway-metrics {padding:12px;column-gap:12px}
+  .gateway-metrics label {font-size:14px;flex:1 1 43%;text-align:center;padding:10px 0}
+  .gateway-panel :is(table,tbody,tr,th) {display:block}
+  .gateway-panel thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .gateway-panel tbody th:first-child {width:auto;background:var(--soft);border:0;border-radius:6px;padding:7px 10px}
+  .gateway-panel td {display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;padding:8px 10px;border:0}
+  #gateway .column-label {display:block;text-align:left;color:var(--body);margin:0;font-size:13px;font-weight:500}
+  .gateway-panel .track {grid-column:1/-1;margin:0;height:5px}
+  .gateway-panel .track span {height:5px}
+  .gateway-panel td:last-child {padding-bottom:16px}
+}

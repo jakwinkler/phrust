@@ -8,11 +8,11 @@ and single-use pools.
 ## Try the local checkout
 
 From the Symfony project, adjust the path to this checkout and run these
-commands. The development versions apply only to the local path repository.
+commands. These local Composer versions assume a checkout of the `v1.1.0` tag.
 
 ```sh
-composer config repositories.phrust '{"type":"path","url":"../phrust/php/*","options":{"versions":{"phrust/core":"1.1.x-dev","phrust/symfony":"1.1.x-dev"}}}'
-composer require 'phrust/core:^1.1@dev' 'phrust/symfony:^1.1@dev'
+composer config repositories.phrust '{"type":"path","url":"../phrust/php/*","options":{"versions":{"phrust/core":"1.1.0","phrust/symfony":"1.1.0"}}}'
+composer require 'phrust/core:^1.1' 'phrust/symfony:^1.1'
 ```
 
 Save this as `phrust-worker.php` next to `composer.json`. The example assumes

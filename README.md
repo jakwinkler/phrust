@@ -1,19 +1,24 @@
 # Phrust
 
 Phrust embeds PHP in a Rust HTTP/1.1 server. Run an existing PHP application
-with a fresh request cycle or boot it once per worker. [Phrust 1.0.1](https://github.com/jakwinkler/phrust/releases/tag/v1.0.1)
-includes [configurable worker input](docs/native-request.md) and supports an
-optional [PSR-7 adapter](php/psr7/README.md).
+with a fresh request cycle or boot it once per worker.
 
-**On the 1.1.0 development branch** you can keep a catalog worker warm
-and give each checkout request a fresh PHP child on the same HTTP server.
-[Try the mixed-pool example](docs/1.1.0.md#try-it-locally) with the source
-build. The optional [worker lifecycle](php/core/README.md),
+**[Phrust 1.1.0](https://github.com/jakwinkler/phrust/releases/tag/v1.1.0)**
+lets you [choose a process pool by URL and HTTP method](docs/1.1.0.md).
+One listener can keep catalog workers warm, give each checkout request
+a fresh PHP child and send admin requests to
+[an existing PHP-FPM pool](docs/fastcgi.md) over a Unix socket.
+[Try the mixed-pool example](docs/1.1.0.md#try-it-locally).
+
+Workers support [CGI and native input](docs/native-request.md) and an
+optional [PSR-7 adapter](php/psr7/README.md).
+The optional [worker lifecycle](php/core/README.md),
 [Symfony 7.4](php/symfony/README.md) and [Laravel 13](php/laravel/README.md)
 packages support request cleanup and application-defined settings refresh.
-The public installer still serves 1.0.1.
 
-See the [32-worker memory and throughput comparison](docs/1.1.0-benchmarks.md)
+Compare [nginx, PHP-FPM and resident workers](docs/gateway-benchmark.md)
+on tiny PHP, Symfony and Laravel routes. See the
+[32-worker memory and throughput comparison](docs/1.1.0-benchmarks.md)
 for Magento with emCube, Symfony and Laravel. Inspect the
 [trial measurements](bench/results/2026-12-18-isolation.csv) and
 [memory samples](bench/results/2026-12-18-isolation-samples.csv).
@@ -30,6 +35,15 @@ The installer checks the archive's SHA-256 digest and installs to
 `$HOME/.local/bin` or `/usr/local/bin` for root. See the [installation guide](https://phrust.dev/docs)
 for PATH, upgrades and Docker, or [inspect the installer](website/public/install.sh).
 
+To upgrade an existing installation, save the old binary and configuration
+together. Install the new binary before enabling mixed routes. Restore both
+files together if you roll back to 1.0.x.
+
+```sh
+curl -fsSL https://phrust.dev/install.sh | PHRUST_REPLACE=1 sh
+phrust --version
+```
+
 From your PHP project, generate a configuration once and start the server.
 
 ```sh
@@ -45,11 +59,13 @@ phrust serve --config phrust.toml
 | mode | isolation by | needs from the application |
 |---|---|---|
 | `request-cycle` (default) | PHP's request shutdown, as php-fpm does | nothing |
-| `single-use` (1.1 preview) | one fresh child per HTTP request | a public controller under `php.docroot` |
+| [`single-use`](docs/1.1.0.md#http-method-isolation) | one fresh child per HTTP request to PHP | a public controller under `php.docroot` |
+| [`fastcgi`](docs/fastcgi.md) (routes only) | PHP-FPM controls process reuse | a public controller and a local PHP-FPM socket |
 | `worker` | the application, between requests | a worker script |
 | `fork-per-request` | a fresh process forked from a warm zygote | an entry script that runs once |
 
-Worker mode also supports [in-process PHP threads](docs/worker-mode.md#in-process-workers).
+Mixed routes use the HTTP master and separate PHP processes.
+For a single worker pool, Phrust also supports [in-process PHP threads](docs/worker-mode.md#in-process-workers).
 Build with ZTS PHP and add `--in-process` to run the HTTP server and PHP
 workers in one process. The default keeps separate worker processes.
 
@@ -58,7 +74,7 @@ stateless, asynchronous handlers. Try the two-request PHP example, learn
 what to reset between requests and see the [RC2 measurements](docs/rc2-multi.md).
 The local ZTS build needs `--features amphp`. Sessions are disabled in this driver.
 
-In [the RC1 comparison](docs/benchmarks.md), Phrust's in-process workers
+In [the RC1 comparison](docs/benchmarks.md#phrust-vs-frankenphp), Phrust's in-process workers
 served 4.1% more requests per second on Symfony `/whoami` and 3.1% more on
 Laravel `/up` than FrankenPHP workers. The PHP extension sets differed.
 These results apply to the two tested routes and the shared-process model.
@@ -85,6 +101,8 @@ docker compose run --rm dev cargo test --workspace -- --test-threads=1
 
 - [Development](docs/development.md) — how to build and test
 - [Demo](docs/demo.md) — see a warm bootstrap with your own eyes
+- [Phrust 1.1.0](docs/1.1.0.md) — route and method isolation, mixed pools and upgrades
+- [PHP-FPM routes](docs/fastcgi.md) — FastCGI parameters, timeouts and controller paths
 - [Benchmarks](docs/benchmarks.md) — throughput, memory, CPU and worker isolation
 - [Benchmark history](docs/benchmark-history.md) — earlier experiments and corrections
 - [Shared cache and sessions](docs/shared-store.md) — memory, LMDB and framework adapters

@@ -116,19 +116,32 @@ node website/tests/videos.cjs https://phrust.dev
   Add the URL to `GUIDE_GROUPS` in `src/guides.php`.
   The same source generates the HTML, Markdown, full context, search index
   and sitemap.
-- The **1.1.0 Preview** header link opens `/docs/1.1.0`.
+- The **1.1.0 Stable** header link opens `/docs/1.1.0`.
   `data/preview.php` supplies both the request picker and its Markdown table
   at `/docs/1.1.0.md`. The picker works without JavaScript and sends no
   requests. Keep its illustrative 20/4/8 split in sync with the
   [mixed pool example](../docs/1.1.0.md#mixed-configuration). The
   [checkout RAM test](../docs/1.1.0-benchmarks.md#how-much-ram-did-1024-checkout-processes-use)
-  uses a separate 32/32 split. The public installer keeps its stable version.
-- `data/amphp.php` supplies the experimental RC2 guide. Its PHP and TOML
+  uses a separate 32/32 split. Keep the original build numbers on historical
+  measurements, even when updating the stable installer.
+- The [nginx comparison](../docs/gateway-benchmark.md) appears in
+  `/docs/1.1.0#gateway` and `/benchmarks#gateway`. Both read the same 96
+  samples from `data/gateway.csv`. The median latency uses one client.
+  Throughput, p95 and CPU use 64. To regenerate this file from the
+  archive and verify the book and chart, run from the repository root
+
+  ```sh
+  python3 -B bench/gateway_report.py bench/results/2026-12-22-gateway.json \
+    --site-csv website/data/gateway.csv
+  python3 -B tests/gateway_results.py
+  ```
+
+- `data/amphp.php` supplies the experimental AMPHP guide. Its PHP and TOML
   samples match `experiments/rc2/async/quote.php` and `quote.toml`. Run
   `php website/export-amphp.php > docs/amphp.md` at the repository root
   to refresh the book, then run the site checks and `check_quote.py`.
-  The development version and the published installer version are tracked
-  separately in `src/ui.php`. The guide links to `public/assets/rc2-amphp.csv`,
+  The installer and guide share the release version in `src/ui.php`.
+  The guide links to `public/assets/rc2-amphp.csv`,
   a standalone copy of `bench/results/2026-12-16-rc2-multi.csv`.
 - `data/modes.csv` is the published copy of
   `bench/results/2026-12-16-rc2-modes.csv`. The [benchmark README](../experiments/rc2/async/README.md)
@@ -191,8 +204,10 @@ node website/tests/videos.cjs https://phrust.dev
 | `/llms.txt` | Index of guides and data |
 | `/llms-full.txt` | Complete website guides and benchmark summary |
 | `/docs.md`, `/docs/workers.md`, `/testing.md`, `/agents.md` | Individual guides |
-| `/docs/amphp.md` | Experimental RC2 scheduler, executable example, cleanup and measurements |
-| `/benchmarks.md` | Method and medians |
+| `/docs/1.1.0.md` | Stable release guide with per-route isolation, PHP-FPM configuration and deployment checks |
+| `/docs/amphp.md` | Experimental AMPHP scheduler, executable example, cleanup and measurements |
+| `/benchmarks.md` | Methods and medians for the 1.1.0-dev nginx study and the RC1 comparison with FrankenPHP |
+| `/benchmarks/gateway.json`, `/benchmarks/gateway.csv` | All 96 nginx samples with PHP-FPM, FastCGI forwarding and resident workers. JSON also includes medians |
 | `/benchmarks/modes.md` | RC2 request-cycle, process workers, in-process workers and experimental AMPHP |
 | `/benchmarks/modes.json`, `/benchmarks/modes.csv` | Per-route medians and 99 samples for Magento, Symfony and Laravel |
 | `/benchmarks/emcube.md` | 24-hour Magento soak and separate guest cart checks |
@@ -202,7 +217,7 @@ node website/tests/videos.cjs https://phrust.dev
 | `/compare.md` | Process models, PHP sessions, example worker and throughput |
 | `/activity.md`, `/activity.json` | GitHub comparison method and dated snapshot |
 | `/about.md` | Author, project history and links |
-| `/benchmarks.json`, `/benchmarks.csv` | All measured worker runs |
+| `/benchmarks.json`, `/benchmarks.csv` | The 20 RC1 worker runs against FrankenPHP |
 | `/search.json?q=workers` | Search results |
 | `/index.md` | Homepage, installation and measurements |
 | `/.well-known/search?q=workers` | Keyword search with Markdown links, also accepts QUERY with plain text or JSON |

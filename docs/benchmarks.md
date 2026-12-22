@@ -1,4 +1,43 @@
-# Phrust vs FrankenPHP
+# PHP benchmarks
+
+## Phrust 1.1.0 behind nginx
+
+**22 December 2026 · Phrust 1.1.0-dev · nginx 1.30.8 · PHP 8.5.13 NTS.**
+Medians of four six-second runs with 64 connections. The first three
+paths shared the same four PHP-FPM children. The slot count limits how
+many requests Phrust can forward at once.
+
+| After nginx | Tiny PHP req/s | Symfony req/s | Laravel req/s |
+|---|---:|---:|---:|
+| Direct PHP-FPM | 145,363 | 4,786 | 3,542 |
+| Phrust → FPM, 4 slots | 75,508 | 4,896 | 3,654 |
+| Phrust → FPM, 64 slots | 76,579 | 4,842 | 3,546 |
+| Phrust workers | 107,900 | 26,733 | 12,419 |
+
+With four slots, forwarding nearly halved throughput for a two-byte
+response. Symfony and Laravel stayed within a few percent of direct
+FPM, with an extra 27.5 and 20.4 µs of server CPU per request respectively
+in the paired comparison. Four resident workers reused the application.
+On these anonymous user checks, their throughput reached **5.6×** that
+of direct FPM on Symfony and **3.5×** on Laravel.
+
+[Explore the interactive chart](assets/1.1.0-gateway.html) or
+[review latency, CPU, all 96 samples and the reproduction steps](gateway-benchmark.md).
+
+## Process isolation in Phrust 1.1.0
+
+[Compare 32 resident workers with 32 single-use children](1.1.0-benchmarks.md)
+on Magento with emCube, Symfony and Laravel. The `1.1.0-dev` study also measures
+request-cycle and nginx with PHP-FPM. It separates under-load memory,
+post-load PSS and whole-container peaks. These runs use separate PHP
+processes and different routes from the four-thread comparison below.
+
+The [synthetic checkout test](1.1.0-benchmarks.md#how-much-ram-did-1024-checkout-processes-use)
+tracks 1,024 distinct PHP processes through 32 checkout slots alongside
+32 resident catalog workers. The checkout pool measured 35.6 MiB of PSS
+while occupied and 24.3 MiB one second after the last response.
+
+## Earlier releases and experiments
 
 **Phrust 1.0.1 vs 1.0.0** · On matching PHP 8.5.13 packages, the median
 of twelve 60-second runs fell from 37,488 to 37,392 req/s on Symfony
@@ -11,24 +50,13 @@ the [native worker comparison](rc2-workers.md) and
 [experimental AMPHP results](rc2-multi.md). The AMPHP study uses different
 routes and includes a deliberate HTTP wait. Compare configurations within each study.
 
+## Phrust vs FrankenPHP
+
 **In RC1, Phrust served 4.1% more requests per second on Symfony and 3.1% more on
 Laravel.** It used 12.7% and 10.5% fewer CPU cycles per request, respectively.
 The Laravel throughput ranges overlapped.
 
-## Process isolation in the 1.1 preview
-
-[Compare 32 resident workers with 32 single-use children](1.1.0-benchmarks.md)
-on Magento with emCube, Symfony and Laravel. The study also measures
-request-cycle and nginx with PHP-FPM. It separates under-load memory,
-post-load PSS and whole-container peaks. These runs use separate PHP
-processes and different routes from the four-thread comparison below.
-
-The [synthetic checkout test](1.1.0-benchmarks.md#how-much-ram-did-1024-checkout-processes-use)
-tracks 1,024 distinct PHP processes through 32 checkout slots alongside
-32 resident catalog workers. The checkout pool measured 35.6 MiB of PSS
-while occupied and 24.3 MiB one second after the last response.
-
-## 2026-12-13 RC1 worker performance
+### 2026-12-13 RC1 worker performance
 
 Phrust 1.0.0-rc1 **in-process** vs FrankenPHP 1.12.7 **worker**. Each server
 ran four PHP 8.5.9 ZTS workers in one process with 64 persistent connections.

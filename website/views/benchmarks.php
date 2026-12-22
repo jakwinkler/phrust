@@ -1,9 +1,16 @@
 <div class="wrap bench-page">
-  <div class="eyebrow">RC1 performance <i></i> <?= h($report['date']) ?></div>
-  <h1>Worker benchmarks</h1>
+  <div class="eyebrow">Performance studies</div>
+  <h1>PHP benchmarks</h1>
+  <nav class="benchmark-links" aria-label="Benchmark studies">
+    <?= plainLink('#gateway','1.1.0-dev · nginx and PHP-FPM','down') ?>
+    <?= plainLink('#workers','RC1 · Phrust vs FrankenPHP','down') ?>
+    <?= plainLink('/benchmarks/modes','RC2 · Magento, Symfony and Laravel') ?>
+  </nav>
+  <?php require ROOT.'/views/gateway.php' ?>
+  <div class="eyebrow" id="workers">RC1 performance <i></i> <?= h($report['date']) ?></div>
+  <h2>Phrust vs FrankenPHP</h2>
   <p class="lead">Phrust’s in-process workers served 4.1% more requests per second on Symfony and 3.1% more on Laravel than FrankenPHP workers. Each result is the median of five 10-second runs after warmup. The Laravel throughput ranges overlapped.</p>
   <?= plainLink(REPO.'/blob/HEAD/docs/1.0.1.md#release-checks','1.0.1 · Compare with 1.0.0 and review the worker soak tests','up') ?>
-  <?= plainLink('/benchmarks/modes','RC2 · Magento with FPC off, plus Symfony and Laravel with AMPHP') ?>
   <div class="lab-grid">
     <section class="chart-card">
       <div class="section-top">
@@ -12,7 +19,7 @@
       </div>
       <div class="metric-tabs">
         <?php foreach (METRICS as $code=>$spec): ?>
-          <a data-metric="<?= $code ?>" data-caption="<?= $spec[3] ?>" href="?framework=<?= $framework ?>&amp;metric=<?= $code ?>" <?= $metric===$code ? 'aria-current="true"' : '' ?>><?= $spec[0] ?></a>
+          <a data-metric="<?= $code ?>" data-caption="<?= $spec[3] ?>" href="?framework=<?= $framework ?>&amp;metric=<?= $code ?>#workers" <?= $metric===$code ? 'aria-current="true"' : '' ?>><?= $spec[0] ?></a>
         <?php endforeach ?>
       </div>
       <?php require ROOT.'/views/chart.php' ?>
@@ -41,7 +48,7 @@
   </div>
   <section class="rounds" id="rounds">
     <div class="section-top">
-      <h2>Individual runs</h2>
+      <h2>RC1 worker runs</h2>
       <div class="downloads"><a class="button" href="/benchmarks.csv" download><?= icon('download',16) ?> CSV</a><a class="button" href="/benchmarks.json"><?= icon('code',17) ?> JSON</a></div>
     </div>
     <?php foreach ($report['routes'] as $key=>$route): ?>

@@ -53,7 +53,7 @@ TOML],
                 ['`index`', '`"index.php"`', 'Front controller relative to the document root. Also used for directory indexes.'],
                 ['`handler`', 'Unset', 'Path to a single PHP script for all requests. Replaces document-root routing.'],
                 ['`boot`', 'Unset', 'Optional preload script for `fork-per-request`. Run it once in the parent. Open database and network connections in children.'],
-                ['`worker`', 'Unset', 'Required in worker mode. The script boots the app and starts its worker loop. The RC2 AMPHP experiment uses a separate scheduler.'],
+                ['`worker`', 'Unset', 'Required in worker mode. The script boots the app and starts its worker loop. The optional AMPHP experiment uses a separate scheduler.'],
                 ['`ini_file`', 'PHP discovery', 'Readable main php.ini file. A relative path here resolves beside phrust.toml. The `--php-ini` flag overrides it.'],
                 ['`ini`', 'Empty', 'A multiline string of raw PHP INI entries applied at startup. Use PHP’s INI syntax inside the string.'],
             ]],
@@ -143,14 +143,14 @@ recycle_memory_mib = 192
 TOML],
             ['Table', [
                 ['Setting', 'Default', 'What it controls'],
-                ['`mode`', '`"request-cycle"`', 'Choose `request-cycle` for PHP startup and shutdown on every request, `worker` for a resident application, or `fork-per-request` to fork from a preloaded parent.'],
+                ['`mode`', '`"request-cycle"`', 'Choose `request-cycle` for PHP startup and shutdown on every request, `worker` for a resident application, `single-use` for a fresh PHP child per request, or `fork-per-request` to fork from a preloaded parent.'],
                 ['`children`', '`4`', 'Positive number of PHP processes or, with in-process mode, threads. Regular workers handle one request at a time. AMPHP workers can overlap waits.'],
-                ['`requests_per_child`', 'Mode dependent', 'Zero means unlimited. Defaults to zero for worker and request-cycle, one for fork-per-request. Keep the latter at one to preserve a fresh child.'],
+                ['`requests_per_child`', 'Mode dependent', 'Zero means unlimited. Defaults to zero for worker and request-cycle, one for fork-per-request and single-use. For single-use, omit this setting or set it to one.'],
                 ['`recycle_memory_mib`', 'Off', 'Positive worker-only threshold in MiB. Checks live PHP heap after cleanup. Native allocations and shared memory can raise total usage further.'],
                 ['`direct`', '`false`', 'Let worker processes accept connections directly. This bypasses master dispatch, pool routes, fallback pools and graceful draining.'],
                 ['`in_process`', '`false`', 'Run worker threads inside Phrust using ZTS PHP. A native crash can stop the whole server.'],
-                ['`request_format`', '`"cgi"`', 'RC2. Select `"native"` for workers that accept native input. Standard CGI workers read PHP superglobals.'],
-                ['`amphp`', '`false`', 'Experimental in RC2. Requires an AMPHP-aware worker, native input, in-process ZTS threads, a loopback listener and a build with `--features amphp`.'],
+                ['`request_format`', '`"cgi"`', 'Select `"native"` for workers that accept native input. Standard CGI workers read PHP superglobals.'],
+                ['`amphp`', '`false`', 'Experimental. Requires an AMPHP-aware worker, native input, in-process ZTS threads, a loopback listener and a build with `--features amphp`.'],
                 ['`amphp_concurrency`', '`1`', 'From 1 to 32 slots per thread. Set `amphp = true` to activate them. Four children and five slots allow 20 active requests.'],
                 ['`preboot`', '`false`', 'Boot the worker once in the parent before forking. Defer connections and store access until a child handles work.'],
                 ['`fallback_children`', '`0`', 'Extra request-cycle processes for generated files in worker mode. Zero disables the extra pool.'],
@@ -159,7 +159,7 @@ TOML],
         ],
         'routes' => [
             '[[pool.route]] Additional pools',
-            'In stable 1.0.1, use repeated route tables when different URL areas need their own booted application. A routed pool adds workers to the main pool. With two main children and the example below, budget for four PHP workers in total.',
+            'For a worker-only configuration, use repeated route tables when different URL areas need their own booted application. A routed pool adds workers to the main pool. With two main children and the example below, budget for four PHP workers in total.',
             ['TOML', <<<'TOML'
 [[pool.route]]
 prefix = "/api"
@@ -177,11 +177,12 @@ TOML],
                 ['`env`', '`{}`', 'String keys and string values given to the pool before application startup.'],
             ]],
             'The prefix `/api` covers `/api` and `/api/orders`. The path `/apiculture` stays in the default pool. A trailing slash in `/api/` excludes the bare `/api`. Use routed pools with process workers and master dispatch.',
-            ['Link', '/docs/configuration#http-methods', 'Route by HTTP method in the 1.1.0 preview'],
+            ['Link', '/docs/configuration#http-methods', 'Route by HTTP method'],
+            ['Link', '/docs/configuration#fastcgi', 'Use an external PHP-FPM socket'],
         ],
         'http-methods' => [
-            'HTTP method isolation (1.1.0 preview)',
-            'Want a fresh PHP process for every POST while keeping catalog browsing fast? Use a `single-use` default and allow only GET and HEAD on every worker route. This standalone example requires `1.1.0-dev`. The stable 1.0.1 installer does not support mixed pools.',
+            'HTTP method isolation',
+            'Want a fresh PHP process for every POST while keeping catalog browsing fast? Use a `single-use` default and allow only GET and HEAD on every worker route. Mixed pools require Phrust 1.1.0 or later. Set an explicit `mode` on every route in the plan.',
             ['TOML', <<<'TOML'
 [php]
 docroot = "public"
@@ -213,6 +214,100 @@ TOML],
             'Phrust selects the path rule first. If the winning worker excludes the incoming HTTP method, the default pool handles the request. Phrust never retries a different worker rule. A framework method override happens later, inside PHP.',
             'For every dynamic POST to get a fresh process, keep all other routes single-use. A reusable `request-cycle` route can still take POSTs. Keep sensitive GETs outside worker prefixes or add an explicit `single-use` rule for those paths. It takes priority over overlapping worker rules.',
             ['Link', '/docs/1.1.0#http-methods', 'Compare GET and POST on the same URL'],
+        ],
+        'fastcgi' => [
+            'PHP-FPM over FastCGI',
+            'Use `mode = "fastcgi"` on an explicit route in a mixed plan. This optional example extends the HTTP method example above. Replace `/admin` with your own path.',
+            ['TOML', FASTCGI_ROUTE],
+            ['Table', [
+                ['Setting', 'Meaning for FastCGI'],
+                ['`socket`', 'Required absolute path to a local Unix socket. TCP addresses and remote path translation are unsupported.'],
+                ['`children`', 'Maximum simultaneous exchanges from this route, four by default. Allow for all callers when sizing FPM.'],
+                ['`index`', 'Optional controller relative to `php.docroot`. Defaults to `php.index`. Both processes must see the same absolute path.'],
+                ['`prefix` or `matches`', 'Use a path prefix or a named set of selectors. Every method on a winning FastCGI route goes to FPM, including POST.'],
+            ]],
+            'Leave `methods`, `worker`, `env`, `request_format` and `requests_per_child` off the FastCGI route. Phrust connects to the socket as its own service account. Configure the PHP user and group in FPM. A Linux pool definition could look like this if the accounts, groups and socket directory already exist.',
+            ['INI', <<<'INI'
+[magento-admin]
+user = magento-admin
+group = magento-admin
+listen = /run/php/magento-admin.sock
+listen.owner = magento-admin
+listen.group = phrust
+listen.mode = 0660
+pm = dynamic
+pm.max_children = 8
+pm.start_servers = 2
+pm.min_spare_servers = 1
+pm.max_spare_servers = 4
+pm.max_requests = 500
+INI],
+            'Run `php-fpm -t` with the configuration used by your service and reload FPM. The Phrust account needs access to the `phrust` group in this example and permission to traverse the socket directory. Keep socket access private. The eight FPM children can each serve up to 500 requests before recycling.',
+            'Use `/ready` on the status listener to check connectivity, then request the actual route. A missing socket or invalid response gives HTTP 502. A full Phrust queue after ten seconds gives 503. By default, `server.request_timeout` covers the connection and response together. On timeout Phrust returns 504. PHP may finish a write after the connection closes. Phrust never retries the request.',
+            ['Link', '/docs/configuration#magento-fastcgi', 'Set PHP values, timeouts and PATH_INFO for Magento'],
+            ['Link', '/docs/1.1.0#fastcgi', 'See how admin, catalog and checkout share a listener'],
+            ['Link', 'https://www.php.net/manual/en/install.fpm.configuration.php', 'PHP-FPM pool settings'],
+        ],
+        'magento-fastcgi' => [
+            '[pool.route.fastcgi] Magento and nginx',
+            'In the admin example above, `socket` replaces `fastcgi_pass`. Phrust supplies the standard CGI parameters automatically. Add these tables immediately after that route to configure the FPM exchange. Keep the public document root at `/srv/shop/pub`.',
+            ['TOML', <<<'TOML'
+[pool.route.fastcgi]
+connect_timeout = 600
+read_timeout = 600
+
+[pool.route.fastcgi.params]
+SCRIPT_FILENAME = "$document_root$fastcgi_script_name"
+DOCUMENT_URI = "$fastcgi_script_name"
+PATH_INFO = ""
+PHP_FLAG = "session.auto_start=off"
+PHP_VALUE = "memory_limit=756M\nmax_execution_time=600"
+MAGE_MODE = "production"
+MAGE_RUN_TYPE = "store"
+MAGE_RUN_CODE = "default"
+TOML],
+            'These limits illustrate a configuration. Size them for your own workload. Keep the Magento variables only when the deployment sets them here. The `DOCUMENT_URI` and `PATH_INFO` lines model an nginx rewrite to `/index.php`. The app still sees the original URL in `REQUEST_URI`.',
+            ['Table', [
+                ['nginx directive', 'Phrust behavior'],
+                ['`fastcgi_connect_timeout`', '`connect_timeout` limits the socket connection. Use a positive number of seconds.'],
+                ['`fastcgi_read_timeout`', '`read_timeout` limits idle time between reads after upload. Each read resets it. A response making progress can run longer than this value.'],
+                ['`fastcgi_index`', 'Set the route’s `index` to a fixed PHP script relative to its document root. Phrust checks the script before starting.'],
+                ['`fastcgi_param`', 'Use string entries in `[pool.route.fastcgi.params]`. PHP settings must be literal. Phrust also includes flag assignments in `PHP_VALUE` so PHP-FPM applies them.'],
+                ['`include fastcgi_params`', 'Phrust sets script and request metadata, actual socket addresses and ports, protocol, scheme, query string, body length and `REDIRECT_STATUS`.'],
+            ]],
+            'Use separate FPM pools and sockets for different PHP settings. An FPM child may retain INI changes for its next request. If Phrust receives only traffic from a trusted HTTPS proxy, you can set literal `HTTPS = "on"`, `REQUEST_SCHEME = "https"`, `SERVER_PORT = "443"` and `SERVER_NAME` in the same table.',
+            'For custom values, use variables such as `$request_method`, `$request_uri`, `$server_name` and `$fastcgi_path_info`. Phrust rejects unknown names, user-selected script filenames and variable substitutions in PHP settings.',
+            ['Link', 'https://www.php.net/manual/en/install.fpm.configuration.php', 'How PHP-FPM handles INI settings'],
+            ['Link', 'https://github.com/magento/magento2/blob/2.4-develop/nginx.conf.sample', 'Magento nginx configuration sample'],
+        ],
+        'fastcgi-path-info' => [
+            'Split PATH_INFO for a fixed PHP script',
+            'Use this example only in a private test installation that already contains `update/index.php`. Our Magento checkout has no updater script. Keep setup and update routes disabled on public stores. Magento’s sample denies setup by default.',
+            ['TOML', <<<'TOML'
+[[pool.route]]
+prefix = "/update/index.php"
+mode = "fastcgi"
+socket = "/run/php/magento-update.sock"
+index = "update/index.php"
+
+[pool.route.fastcgi]
+docroot = "/srv/shop"
+split_path_info = '^(/update/index\.php)(/.+)$'
+
+[pool.route.fastcgi.params]
+SCRIPT_FILENAME = "$document_root$fastcgi_script_name"
+PATH_INFO = "$fastcgi_path_info"
+TOML],
+            'The alternate root applies only to the fixed script. Static file lookup stays under the public root. The first capture must match the configured script exactly. The second supplies the remaining path. A bare script URL has no suffix. A mismatched split returns HTTP 404.',
+            ['Table', [
+                ['For `/update/index.php/jobs/42?dry=1`', 'Value received by PHP-FPM'],
+                ['`DOCUMENT_ROOT`', '`/srv/shop`'],
+                ['`SCRIPT_FILENAME`', '`/srv/shop/update/index.php`'],
+                ['`SCRIPT_NAME`', '`/update/index.php`'],
+                ['`PATH_INFO`', '`/jobs/42`'],
+                ['`QUERY_STRING`', '`dry=1`'],
+            ]],
+            ['Link', '/docs/1.1.0#try', 'Run the local PHP-FPM integration tests'],
         ],
         'environment' => [
             '[pool.route.env] Pool environment',

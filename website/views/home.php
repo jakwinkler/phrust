@@ -31,7 +31,8 @@
     <div class="bench-meta">RC1 · PHP <?= h($report['php']) ?> <i></i> <?= $report['workers'] ?> workers <i></i> <?= $report['connections'] ?> connections</div>
     <?php require ROOT.'/views/chart.php' ?>
     <div class="home-links">
-      <?= plainLink('/benchmarks?framework='.$framework, 'Explore benchmarks') ?>
+      <?= plainLink('/benchmarks?framework='.$framework.'#workers', 'Explore benchmarks') ?>
+      <?= plainLink('/benchmarks#gateway', '1.1.0-dev behind nginx') ?>
       <?= plainLink('/benchmarks/modes', 'RC2 by mode') ?>
       <?= plainLink('#resources', 'Memory & CPU', 'down') ?>
       <?= plainLink('/benchmarks/emcube', '24-hour soak') ?>

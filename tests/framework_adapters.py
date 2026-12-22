@@ -84,9 +84,9 @@ def install_adapter(app, root):
         name = f'phrust/{package}'
         config['repositories'].append({
             'type': 'path', 'url': str(ROOT / 'php' / package),
-            'options': {'versions': {name: '1.1.x-dev'}},
+            'options': {'versions': {name: '1.1.0'}},
         })
-        config['require'][name] = '^1.1@dev'
+        config['require'][name] = '^1.1'
     manifest.write_text(json.dumps(config))
     subprocess.run([
         'composer', 'update', 'phrust/core', f'phrust/{app}', '--no-dev', '--no-progress',

@@ -5,6 +5,7 @@ require_once __DIR__.'/ui.php';
 require_once __DIR__.'/activity.php';
 require_once __DIR__.'/emcube.php';
 require_once __DIR__.'/modes.php';
+require_once __DIR__.'/gateway.php';
 require_once __DIR__.'/guides.php';
 require_once __DIR__.'/discovery.php';
 require_once __DIR__.'/mcp.php';
@@ -84,7 +85,7 @@ function results(array $guides, string $query): array
     $current = activitySnapshot()['version'];
     if ($index === null || $version !== $current) {
         $index = [];
-        $index['/benchmarks'] = ['Benchmarks', 'Throughput, latency, memory, CPU cycles, FrankenPHP comparison and raw data.', strtolower(benchmarkMarkdown(report()))];
+        $index['/benchmarks'] = ['Benchmarks', 'Compare nginx, PHP-FPM and Phrust, or explore the RC1 comparison with FrankenPHP.', strtolower(benchmarkMarkdown(report()))];
         foreach ($guides as $url=>$guide) {
             $index[$url] = [$guide['title'], $guide['lead'], strtolower(markdown($guide))];
         }
@@ -194,6 +195,13 @@ function respond(): void
         case '/benchmarks.md':
             asMarkdown(benchmarkMarkdown($report));
             return;
+        case '/benchmarks/gateway.json':
+            asText(json_encode(gatewayReport(), JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), 'application/json');
+            return;
+        case '/benchmarks/gateway.csv':
+            header('Content-Disposition: attachment; filename="phrust-1.1.0-gateway.csv"');
+            asText(file_get_contents(ROOT.'/data/gateway.csv'), 'text/csv');
+            return;
         case '/benchmarks/modes.json':
             asText(json_encode(modeReport(), JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), 'application/json');
             return;
@@ -232,8 +240,8 @@ function respond(): void
             $view = 'home';
             break;
         case '/benchmarks':
-            $title = 'PHP worker benchmarks · Phrust';
-            $description = 'Compare throughput, latency, memory and CPU cycles for Phrust and FrankenPHP on Symfony and Laravel. Download all 20 runs.';
+            $title = 'PHP benchmarks · Phrust';
+            $description = 'Measure the cost of forwarding nginx requests through Phrust to PHP-FPM. Compare resident workers on Symfony and Laravel, and explore the separate RC1 study with FrankenPHP.';
             $alternate = '/benchmarks.md';
             $view = 'benchmarks';
             break;

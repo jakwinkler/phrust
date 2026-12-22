@@ -19,8 +19,8 @@ from agents import check_agents
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8197').rstrip('/')
 ORIGIN = 'https://phrust.dev'
-PREVIEW = '/docs/1.1.0'
-VIDEO_CUES = {'/': 19, '/docs/workers': 26, PREVIEW: 23}
+RELEASE_GUIDE = '/docs/1.1.0'
+VIDEO_CUES = {'/': 19, '/docs/workers': 26, RELEASE_GUIDE: 23}
 GTM = 'https://www.googletagmanager.com/gtm.js?id=GTM-PMV7S4MV'
 USER_AGENT = 'Phrust-Site-Checks (+https://github.com/jakwinkler/phrust)'
 
@@ -75,24 +75,27 @@ class Page(HTMLParser):
             self.assets.add(info['href'])
 
 
-def check_preview(pages, markdown):
-    for path in ('/', '/docs', PREVIEW):
+def check_release_guide(pages, markdown):
+    for path in ('/', '/docs', RELEASE_GUIDE):
         header = pages[path].body.partition('</header>')[0]
-        link = re.search(fr'<a\b[^>]*\bhref="{re.escape(PREVIEW)}"[^>]*>(.*?)</a>', header, re.S)
-        assert link and ' '.join(re.sub(r'<[^>]+>', ' ', link[1]).split()) == '1.1.0 Preview', path
-    page = pages[PREVIEW]
+        link = re.search(fr'<a\b[^>]*\bhref="{re.escape(RELEASE_GUIDE)}"[^>]*>(.*?)</a>', header, re.S)
+        assert link and ' '.join(re.sub(r'<[^>]+>', ' ', link[1]).split()) == '1.1.0 Stable', path
+    page = pages[RELEASE_GUIDE]
     assert 'http-methods' in page.ids and '#http-methods' in page.links
     assert '/docs/configuration#http-methods' in page.links
     assert '## HTTP method isolation' in markdown
     assert '`GET /catalog/shoes` | Catalog (20 slots) | `worker`' in markdown
     assert '`POST /catalog/shoes` | Default (8 slots) | `single-use`' in markdown
     for guide in ('/docs/configuration', '/docs/modes', '/docs/workers'):
-        assert PREVIEW + '#http-methods' in pages[guide].links, guide
+        assert RELEASE_GUIDE + '#http-methods' in pages[guide].links, guide
     assert 'single-use-video' in page.ids and page.captions == ['/videos/single-use.en.vtt']
-    assert PREVIEW + '.md' in page.links
+    assert RELEASE_GUIDE + '.md' in page.links
     assert '/compare#differences' in page.links and ORIGIN + '/compare#differences' in markdown
     article = page.body.partition('<article')[2].partition('</article>')[0]
-    for term in ('1.1.0-dev', 'single-use', '[[pool.route]]', '/checkout', '35.6 MiB'):
+    assert '# Phrust 1.1.0 (Stable)' in markdown
+    assert 'Stable release · 22 December 2026' in article
+    assert 'https://github.com/jakwinkler/phrust/releases/tag/v1.1.0' in page.links
+    for term in ('Phrust 1.1.0 shipped on 22 December 2026', '1.1.0-dev', 'single-use', '[[pool.route]]', '/checkout', '35.6 MiB'):
         assert term in article and term in markdown, term
     examples = [tomllib.loads(code) for code in re.findall(r'```toml\n(.*?)\n```', markdown, re.S)]
     pool = examples[0]['pool']
@@ -101,6 +104,16 @@ def check_preview(pages, markdown):
     assert (catalog['mode'], catalog['children'], catalog['methods']) == ('worker', 20, ['GET', 'HEAD'])
     assert (checkout['mode'], checkout['children']) == ('single-use', 4)
     assert {next(iter(match)) for match in checkout['matches']} == {'prefix', 'glob', 'regex', 'exact'}
+    assert 'fastcgi' in page.ids and '#fastcgi' in page.links
+    assert '/docs/configuration#fastcgi' in page.links
+    assert RELEASE_GUIDE + '#fastcgi' in pages['/docs/modes'].links
+    assert 'tests/fastcgi.py' in markdown and 'PHP-FPM' in article
+    assert 'gateway' in page.ids and '#gateway' in page.links
+    for label in ('Direct PHP-FPM', 'Phrust → FPM, 4 slots', 'Phrust → FPM, 64 slots', 'Phrust workers'):
+        assert label in article and '| ' + label + ' |' in markdown
+    admin, = examples[1]['pool']['route']
+    assert admin == {'name': 'admin', 'mode': 'fastcgi', 'prefix': '/admin',
+                     'socket': '/run/php/magento-admin.sock', 'children': 4}
 
 
 def check_differences(page, markdown):
@@ -140,7 +153,7 @@ def check_pages():
         assert head.count(GTM) == 1 and head.count("gtag('js', new Date());") == 1, path
         if urlsplit(BASE).hostname == '127.0.0.1':
             assert GTM not in pages[path].body, path
-    assert {'/', '/docs', PREVIEW, '/benchmarks', '/testing', '/agents', '/about', '/compare'} <= pages.keys()
+    assert {'/', '/docs', RELEASE_GUIDE, '/benchmarks', '/testing', '/agents', '/about', '/compare'} <= pages.keys()
     assert {'/about', '/compare'} <= set(pages['/'].links)
     assert 'https://github.com/jakwinkler/phrust' in pages['/'].links
     assert {'#resources', '/docs/configuration'} <= set(pages['/'].links)
@@ -156,8 +169,8 @@ def check_pages():
     assert any(link.startswith(docs + 'benchmark-history.md#') for link in pages['/about'].links)
     assert '/assets/jakub-winkler.jpg' in pages['/about'].assets
     assert 'https://github.com/jakwinkler' in pages['/about'].links
-    for query, route in [('Jakub', '/about'), ('session%20isolation', '/compare'), ('single-use', PREVIEW),
-                         ('HTTP%20method%20isolation', PREVIEW), ('methods%20POST', '/docs/configuration')]:
+    for query, route in [('Jakub', '/about'), ('session%20isolation', '/compare'), ('single-use', RELEASE_GUIDE),
+                         ('HTTP%20method%20isolation', RELEASE_GUIDE), ('methods%20POST', '/docs/configuration')]:
         hits = json.loads(get('/search.json?q=' + query, 'application/json'))
         assert any(hit['url'] == route for hit in hits)
     index, full = get('/llms.txt', 'text/plain'), get('/llms-full.txt', 'text/plain')
@@ -183,8 +196,8 @@ def check_pages():
             assert video in page.links and video.encode() in body and (ORIGIN + captions).encode() in body
             track = get(captions, 'text/vtt')
             assert track.startswith(b'WEBVTT\n\n') and track.count(b' --> ') == VIDEO_CUES[url]
-        if url == PREVIEW:
-            check_preview(pages, body.decode())
+        if url == RELEASE_GUIDE:
+            check_release_guide(pages, body.decode())
         elif url == '/compare':
             check_differences(pages[url], body.decode())
     assets = set()
@@ -218,12 +231,27 @@ def check_pages():
     assert examples[0]['php']['directives']['memory_limit'] == '256M'
     assert any('store' in example for example in examples)
     assert 'http-methods' in pages['/docs/configuration'].ids
-    assert ORIGIN + PREVIEW + '#http-methods' in config
+    assert ORIGIN + RELEASE_GUIDE + '#http-methods' in config
     policy = next(example['pool'] for example in examples if example.get('pool', {}).get('mode') == 'single-use')
     catalog, = policy['route']
     assert (catalog['prefix'], catalog['mode'], catalog['methods']) == ('/catalog', 'worker', ['GET', 'HEAD'])
+    assert 'fastcgi' in pages['/docs/configuration'].ids
+    assert ORIGIN + RELEASE_GUIDE + '#fastcgi' in config
+    routes = [example.get('pool', {}).get('route', []) for example in examples]
+    admin, updater = [route for group in routes if isinstance(group, list) for route in group
+                      if route.get('mode') == 'fastcgi']
+    assert f"listen = {admin['socket']}\n" in config and 'listen.mode = 0660' in config
+    settings, = [group['fastcgi'] for group in routes if isinstance(group, dict) and 'fastcgi' in group]
+    assert settings['read_timeout'] == settings['connect_timeout'] == 600
+    assert settings['params']['PHP_VALUE'].splitlines() == ['memory_limit=756M', 'max_execution_time=600']
+    assert updater['prefix'] == '/' + updater['index']
+    split = updater['fastcgi']['split_path_info']
+    assert re.fullmatch(split, '/update/index.php/jobs/42').groups() == ('/update/index.php', '/jobs/42')
+    assert updater['fastcgi']['params']['PATH_INFO'] == '$fastcgi_path_info'
+    assert '/docs/configuration#magento-fastcgi' in pages[RELEASE_GUIDE].links
     version = re.search(r"version='([^']+)'", get('/install.sh', None).decode()).group(1)
-    assert f'Stable installer · {version}' in pages[PREVIEW].body
+    assert version == '1.1.0'
+    assert f'Stable installer · {version}' in pages[RELEASE_GUIDE].body
     assert f'Installer {version}' in pages['/'].body
     assert f'installer ships {version}' in pages['/docs'].body
     assert f'<span>{version}</span>' in pages['/'].body
@@ -341,6 +369,50 @@ def check_data():
             assert 'data-chart="' + app + '" hidden' not in page
             assert f"{result['median']['p95_ms']:.3f}" in page
     print('All 20 rounds, exported values and computed medians passed')
+
+
+def check_gateway():
+    path = '/benchmarks/gateway'
+    report = json.loads(get(path + '.json', 'application/json'))
+    samples = list(csv.DictReader(io.StringIO(get(path + '.csv', 'text/csv').decode())))
+    assert len(samples) == len(report['runs']) == 96
+    assert sum(int(s['requests']) for s in samples) == report['requests'] == 11889679
+    assert report['php_processes'] == 4 and report['version'] == '1.1.0-dev'
+    for row, run in zip(samples, report['runs']):
+        assert row.keys() == run.keys()
+        for key, value in row.items():
+            assert (value if key in ('app', 'mode') else float(value)) == run[key]
+    pages = [Page(url) for url in ('/benchmarks', RELEASE_GUIDE)]
+    assert RELEASE_GUIDE + '#gateway' in pages[0].links and '/benchmarks#gateway' in pages[1].links
+    assert all('gateway' in page.ids and path + '.json' in page.links for page in pages)
+    assert path + '.csv' in pages[0].links
+    assert path + '.json' in json.loads(get('/openapi.json', 'application/vnd.oai.openapi+json'))['paths']
+    assert (ORIGIN + path + '.json').encode() in get('/llms.txt', 'text/plain')
+    benchmarks, release_guide = (get(url + '.md', 'text/markdown').decode() for url in ('/benchmarks', RELEASE_GUIDE))
+    for key, clients, scale, digits in [('rps', 64, 1, 0), ('p50_us', 1, 1000, 1),
+                                        ('p95_ms', 64, 1, 3), ('cpu_us', 64, 1, 1)]:
+        assert report['median_clients'][key] == clients
+        metric = 'p50_ms' if key == 'p50_us' else key
+        for mode, label in report['paths'].items():
+            cells = [label]
+            for app in ('tiny', 'symfony', 'laravel'):
+                values = [r[metric] * scale for r in report['runs']
+                          if (r['app'], r['mode'], r['clients']) == (app, mode, clients)]
+                assert len(values) == 4
+                assert median(values) == report['medians'][app][mode][key]
+                cells.append(f'{median(values):,.{digits}f}')
+            line = '| ' + ' | '.join(cells) + ' |'
+            assert line in benchmarks and (key != 'rps' or line in release_guide), line
+    for app, label in [('tiny', 'Tiny PHP'), ('symfony', 'Symfony'), ('laravel', 'Laravel')]:
+        data = {(r['mode'], r['clients'], r['round']): r for r in report['runs'] if r['app'] == app}
+        busy = [(data['gateway4', 64, r], data['fpm', 64, r]) for r in range(1, 5)]
+        change = median(100 * (a['rps'] / b['rps'] - 1) for a, b in busy)
+        cpu = median(a['cpu_us'] - b['cpu_us'] for a, b in busy)
+        delay = median((data['gateway4', 1, r]['p50_ms'] - data['fpm', 1, r]['p50_ms']) * 1000
+                       for r in range(1, 5))
+        line = f'| {label} | {change:+.1f}% | {delay:g} µs | {cpu:.1f} µs |'
+        assert line.replace('-', '−') in release_guide, line
+    print('All 96 nginx samples, medians, paired overhead and guide links passed')
 
 
 def check_soak():
@@ -492,6 +564,7 @@ if __name__ == '__main__':
     check_pages()
     check_agents(BASE, through_proxy=not BASE.startswith('http://127.0.0.1:'))
     check_data()
+    check_gateway()
     check_modes()
     check_soak()
     check_emcube()

@@ -55,6 +55,17 @@
 .route-flow strong {color:var(--link);background:var(--paper);border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:7px;padding:4px 14px;font-weight:600}
 .preview-jumps {gap:10px 24px;flex-wrap:wrap;margin-top:18px}
 .preview-jumps .inline-link {font-size:14px}
+#gateway .comparison-table td {font-family:var(--mono);font-size:14px}
+#gateway .comparison-table thead th {color:var(--ink)}
+@media(min-width:621px) {
+  #gateway .comparison-table th:first-child {width:31%}
+  #gateway .comparison-table :is(td,th:not(:first-child)) {text-align:right}
+  #gateway .comparison-table :is(td,th) {padding:12px}
+}
+@media(max-width:620px) {
+  #gateway .comparison-table td {display:flex;justify-content:space-between;align-items:center;gap:8px}
+  #gateway .column-label {font-family:var(--display);color:var(--body);margin:0}
+}
 @media(min-width:861px) and (max-width:1050px) {
   .route-grid label {font-size:13px;padding:11px 12px;gap:5px}
 }

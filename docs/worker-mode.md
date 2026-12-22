@@ -3,10 +3,12 @@
 The application boots once and then serves requests, like any long-running
 service. The application must clear request-specific state after each call.
 
-The [1.1 preview](1.1.0.md#http-method-isolation) can keep GET and HEAD
+[HTTP method isolation in Phrust 1.1.0](1.1.0.md#http-method-isolation) can keep GET and HEAD
 requests on warm catalog workers while giving each POST to the same URL
 a fresh PHP process. Checkout and payment routes can use single-use
-children even for GET requests. The optional `phrust/core`, `phrust/symfony`
+children even for GET requests. You can also send all methods under a
+separate prefix to [an existing PHP-FPM pool](fastcgi.md).
+The optional `phrust/core`, `phrust/symfony`
 and `phrust/laravel` packages provide a serial request loop and
 [settings refresh callbacks](1.1.0.md#keeping-resident-settings-current).
 
@@ -16,11 +18,11 @@ diagnostic before parsing the next request. `error_get_last()` returns
 [shared cache and sessions](shared-store.md) for the optional Rust store,
 lock behavior and framework integration.
 
-RC2 adds an optional [native request object](native-request.md). By default
+Workers can accept a [native request object](native-request.md). By default
 the callback still uses the CGI contract below. Existing Laravel workers
 should also adopt the [session reset](running-laravel.md#the-worker-script).
 
-**[AMPHP (Experimental)](amphp.md)** uses a separate RC2 scheduler and
+**[AMPHP (Experimental)](amphp.md)** uses a separate scheduler and
 disables sessions. The example shows where handlers can pause and how to
 keep each request's state separate. The following contract describes regular workers.
 
@@ -688,6 +690,8 @@ not started.
 |---|---|---|
 | `worker` | no | a worker script, and state discipline |
 | `request-cycle` | yes | nothing |
+| [`single-use`](1.1.0.md#what-single-use-isolation-guarantees) | yes, in a fresh child | a public front controller |
+| [`fastcgi`](fastcgi.md) (routes only) | yes, under PHP-FPM | a controller accessible to both services and a local FPM socket |
 | `fork-per-request` | no, but ~1 ms fork per request | an entry script that runs exactly once |
 
 Worker mode is worth the discipline when the bootstrap is expensive.

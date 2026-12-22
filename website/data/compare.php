@@ -14,7 +14,7 @@ foreach ($measurements['routes'] as $route) {
 
 return [
     'title' => 'Phrust vs FrankenPHP',
-    'lead' => 'Both servers can keep a PHP application warm. The Phrust 1.1 preview lets you reuse workers for the catalog and give every checkout request a fresh operating-system process on the same HTTP listener.',
+    'lead' => 'Both servers can keep a PHP application warm. Phrust 1.1 lets you reuse workers for the catalog and give every checkout request a fresh operating-system process on the same HTTP listener.',
     'differences' => [
         'title' => 'What makes Phrust different',
         'table' => [
@@ -107,7 +107,7 @@ SH],
     ],
     'links' => [
         '/docs/workers#process-isolation'=>'Watch process isolation in action',
-        '/docs/1.1.0#configuration'=>'Configure per-route isolation in the 1.1 preview',
+        '/docs/1.1.0#configuration'=>'Configure per-route isolation in Phrust 1.1',
         '/activity'=>'Compare GitHub activity',
         '/benchmarks'=>'Explore all 20 benchmark runs',
         '/docs/modes'=>'Choose a Phrust execution mode',

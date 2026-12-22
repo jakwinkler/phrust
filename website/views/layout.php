@@ -31,14 +31,16 @@
   <script>try { document.documentElement.dataset.theme = localStorage.getItem('phrust-theme') || 'light' } catch {}</script>
   <link rel="stylesheet" href="/assets/site.css?v=<?= VERSION ?>-10">
   <?php if ($path === '/docs/1.1.0'): ?>
-    <link rel="stylesheet" href="/assets/preview.css?v=2">
+    <link rel="stylesheet" href="/assets/preview.css?v=3">
+  <?php elseif ($path === '/benchmarks'): ?>
+    <link rel="stylesheet" href="/assets/gateway.css?v=1">
   <?php elseif ($path === '/benchmarks/modes'): ?>
     <link rel="stylesheet" href="/assets/modes.css?v=1">
   <?php elseif ($view === 'activity'): ?>
     <link rel="stylesheet" href="/assets/activity.css?v=1">
     <script src="/assets/activity.js?v=1" defer></script>
   <?php endif ?>
-  <script src="/assets/site.js?v=<?= VERSION ?>-5" defer></script>
+  <script src="/assets/site.js?v=<?= VERSION ?>-6" defer></script>
   <script src="/assets/webmcp.js?v=1" defer></script>
 </head>
 <body>
@@ -49,7 +51,7 @@
     <nav id="navigation" aria-label="Main">
       <?php foreach (['/docs'=>'Docs', '/docs/1.1.0'=>'1.1.0', '/benchmarks'=>'Benchmarks', '/compare'=>'Compare', '/activity'=>'Activity', '/testing'=>'Testing', '/agents'=>'AI agents', '/about'=>'About'] as $href=>$label): ?>
         <?php $current = $path === $href || ($path !== '/docs/1.1.0' && str_starts_with($path, $href.'/')); ?>
-        <a href="<?= $href ?>" <?= $current ? 'aria-current="page"' : '' ?>><?= $label ?><?php if ($href==='/docs/1.1.0'): ?> <span class="preview-tag">Preview</span><?php endif ?></a>
+        <a href="<?= $href ?>" <?= $current ? 'aria-current="page"' : '' ?>><?= $label ?><?php if ($href==='/docs/1.1.0'): ?> <span class="preview-tag">Stable</span><?php endif ?></a>
       <?php endforeach ?>
     </nav>
     <div class="tools">

@@ -45,6 +45,22 @@ const { chromium } = require('playwright'),
         assert.match(await text('.quickstart'), /docker run/);
         await click('.bench-preview .inline-link');
         assert.match(page.url(), /benchmarks\?framework=laravel/);
+        assert.equal(new URL(page.url()).hash, '#workers');
+        await click('.benchmark-links a[href="#gateway"]');
+        const gateway = await (await context.request.get(base + '/benchmarks/gateway.json')).json();
+        const panel = page.locator('#gateway .gateway-panel:visible');
+        for (const [field, digits] of [['rps', 0], ['p50_us', 1], ['p95_ms', 3], ['cpu_us', 1]]) {
+            await click('label[for="gateway-' + field + '"]');
+            assert.equal(await panel.count(), 1);
+            const displayed = await panel.locator('strong').allTextContents();
+            const values = Object.keys(gateway.paths).flatMap(mode =>
+                ['tiny','symfony','laravel'].map(app => gateway.medians[app][mode][field]));
+            assert.equal(displayed.length, values.length);
+            displayed.forEach((v, i) => assert.equal(Number(v.replaceAll(',', '')), Number(values[i].toFixed(digits))));
+        }
+        await page.locator('#gateway-cpu_us').press('ArrowRight');
+        assert(await page.locator('#gateway-rps').isChecked());
+        await click('.benchmark-links a[href="#workers"]');
         await click('[data-metric="p95_ms"]');
         assert((await text('.chart')).includes(median('laravel', 'p95_ms', 3)));
         await click('[data-framework="symfony"]');
@@ -178,7 +194,8 @@ const { chromium } = require('playwright'),
         await page.setViewportSize({ width: 390, height: 900 });
         await click('.mobile-menu');
         await click('#navigation a[href="/docs/1.1.0"]');
-        assert.deepEqual(await page.locator('#navigation [aria-current]').allTextContents(), ['1.1.0 Preview']);
+        assert.deepEqual(await page.locator('#navigation [aria-current]').allTextContents(), ['1.1.0 Stable']);
+        assert.match(await text('.version-note'), /Stable installer · 1\.1\.0/);
         await click('.version-note a[href="#http-methods"]');
         assert.equal(new URL(page.url()).hash, '#http-methods');
         const paths = await page.locator('#http-methods label code').allTextContents();
@@ -192,6 +209,15 @@ const { chromium } = require('playwright'),
         assert.deepEqual(await page.locator('.route-result:visible strong').allTextContents(), ['PHP A', 'PHP B']);
         await click('label[for="route-2"]');
         assert.match(await text('.route-result:visible'), /Checkout pool · 4 slots/);
+        await click('.preview-jumps a[href="#gateway"]');
+        assert.match(await text('#gateway'), /26,733/);
+        await click('#gateway a[href="/benchmarks#gateway"]');
+        assert.equal(new URL(page.url()).pathname, '/benchmarks');
+        await click('#gateway a[href="/docs/1.1.0#gateway"]');
+        await click('.preview-jumps a[href="#fastcgi"]');
+        assert.match(await text('#fastcgi'), /magento-admin\.sock/);
+        await click('#fastcgi a[href="/docs/configuration#fastcgi"]');
+        assert.match(await text('#fastcgi'), /pm.max_children = 8/);
         for (const path of ['/about', '/', '/compare', '/activity', '/docs/1.1.0', '/docs/workers', '/docs/amphp', '/benchmarks/modes', '/docs/configuration', '/benchmarks?metric=cycles_per_request', '/benchmarks/soak', '/benchmarks/emcube']) {
             await page.goto(base + path);
             await page.evaluate(() => document.fonts.ready);
@@ -215,6 +241,8 @@ const { chromium } = require('playwright'),
         assert((await nojs.locator('.chart').innerText()).includes(median('laravel', 'rps')));
         assert.match(await nojs.locator('.quickstart').innerText(), /docker run/);
         await nojs.click('#navigation a[href="/benchmarks"]');
+        await nojs.click('label[for="gateway-cpu_us"]');
+        assert.match(await nojs.locator('#gateway .gateway-panel:visible').innerText(), /165\.5/);
         await nojs.click('[data-metric="p99_ms"]');
         assert((await nojs.locator('.chart').innerText()).includes(median('symfony', 'p99_ms', 3)));
         await nojs.click('[data-metric="cycles_per_request"]');

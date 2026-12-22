@@ -10,7 +10,7 @@ request-cycle, single-use or concurrent AMPHP requests.
 ## Try the local checkout
 
 Add a path repository to the application's root `composer.json`, adjusting
-the path to the checkout. The development version here is local to Composer.
+the path to the checkout. The local version assumes a checkout of the `v1.1.0` tag.
 
 ```json
 {
@@ -18,10 +18,10 @@ the path to the checkout. The development version here is local to Composer.
         {
             "type": "path",
             "url": "../phrust/php/core",
-            "options": { "versions": { "phrust/core": "1.1.x-dev" } }
+            "options": { "versions": { "phrust/core": "1.1.0" } }
         }
     ],
-    "require": { "phrust/core": "^1.1@dev" }
+    "require": { "phrust/core": "^1.1" }
 }
 ```
 

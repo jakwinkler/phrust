@@ -6,7 +6,7 @@ $headings = array_shift($rows);
 <section id="differences" aria-labelledby="differences-title">
   <div class="section-top">
     <h2 id="differences-title"><a href="#differences"><?= h($diff['title']) ?></a></h2>
-    <?= plainLink('/docs/1.1.0', 'Explore the 1.1 preview') ?>
+    <?= plainLink('/docs/1.1.0', 'Explore Phrust 1.1') ?>
   </div>
   <table aria-labelledby="differences-title" aria-describedby="difference-scope">
     <thead>

@@ -1,6 +1,6 @@
 <?php
 [$pageClass, $category] = match ($path) {
-    '/docs/1.1.0' => ['preview-page', 'Development preview'],
+    '/docs/1.1.0' => ['preview-page', 'Stable release · 22 December 2026'],
     '/about' => ['about-page', 'About me'],
     '/benchmarks/modes' => ['modes-page', 'RC2 preview · 16 Dec 2026'],
     '/benchmarks/soak' => ['soak-page', 'RC1 stability · 14 Dec 2026'],
