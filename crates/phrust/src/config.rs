@@ -10,7 +10,7 @@ use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 
 mod routes;
-pub use routes::{Mode, Route};
+pub use routes::{Mode, Route, RouteMode};
 use serde::Deserialize;
 
 /// A parsed `phrust.toml`.
@@ -565,7 +565,11 @@ impl Config {
         let mixed =
             self.pool.mode == Mode::SingleUse || self.pool.route.iter().any(Route::is_explicit);
         let workers = self.pool.mode == Mode::Worker
-            || self.pool.route.iter().any(|r| r.mode == Some(Mode::Worker));
+            || self
+                .pool
+                .route
+                .iter()
+                .any(|r| r.mode == Some(RouteMode::Process(Mode::Worker)));
         if let Some(mib) = self.pool.recycle_memory_mib
             && (!workers || mib == 0 || mib > isize::MAX as usize >> 20)
         {

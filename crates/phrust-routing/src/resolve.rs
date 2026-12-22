@@ -352,6 +352,20 @@ fn within(docroot: &Path, candidate: &Path) -> Option<PathBuf> {
 /// `index` is the front controller, used both for directories and for paths
 /// that do not exist — the latter is what makes framework routing work.
 pub fn resolve(docroot: &Path, request_path: &str, index: &str, routing: &Routing) -> Resolution {
+    resolve_with_controller(docroot, request_path, index, routing, None)
+}
+
+/// Optionally run a fixed controller outside the public file tree. Only that
+/// controller may use the alternate root. Discovery, assets and fallbacks
+/// always resolve against the public root.
+pub fn resolve_with_controller(
+    docroot: &Path,
+    request_path: &str,
+    index: &str,
+    routing: &Routing,
+    controller_root: Option<&Path>,
+) -> Resolution {
+    let controller = |path: &str| front_controller(controller_root.unwrap_or(docroot), index, path);
     // Checked before anything else: these directories have their own rules, and
     // a miss inside them must not fall through to the front controller.
     for fallback in &routing.fallbacks {
@@ -371,7 +385,7 @@ pub fn resolve(docroot: &Path, request_path: &str, index: &str, routing: &Routin
     };
 
     if !routing.discover {
-        return front_controller(docroot, index, request_path);
+        return controller(request_path);
     }
 
     // A directory serves its index, if it has one.
@@ -401,6 +415,13 @@ pub fn resolve(docroot: &Path, request_path: &str, index: &str, routing: &Routin
             if is_no_execute(&script_name, &routing.no_execute) {
                 return Resolution::NotFound;
             }
+            if controller_root.is_some() {
+                return if script_name.strip_prefix('/') == Some(index) {
+                    controller("")
+                } else {
+                    Resolution::NotFound
+                };
+            }
             Resolution::Script {
                 origin: Origin::Docroot,
                 path: real,
@@ -412,13 +433,13 @@ pub fn resolve(docroot: &Path, request_path: &str, index: &str, routing: &Routin
             Resolution::Static { path: real }
         } else {
             // Assets are somebody else's job; let the application decide.
-            front_controller(docroot, index, request_path)
+            controller(request_path)
         };
     }
 
     // Nothing on disk: hand it to the front controller with the original path
     // as PATH_INFO, which is how every PHP framework routes.
-    front_controller(docroot, index, request_path)
+    controller(request_path)
 }
 
 /// The front controller, carrying `request_path` as `PATH_INFO`.

@@ -11,6 +11,8 @@ mod resolve;
 mod routes;
 mod statics;
 
-pub use resolve::{Fallback, Origin, Resolution, Routing, resolve, route_path};
-pub use routes::{Policy, RouteSpec, RouteTable, Selector};
+pub use resolve::{
+    Fallback, Origin, Resolution, Routing, resolve, resolve_with_controller, route_path,
+};
+pub use routes::{Policy, RouteSpec, RouteTable, Selector, SplitPathInfo};
 pub use statics::content_type;

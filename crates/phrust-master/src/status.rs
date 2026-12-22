@@ -42,8 +42,8 @@ pub struct Status {
     /// Restart counts since the master started, one per supervised zygote,
     /// named like the pools.
     ///
-    /// One entry per zygote rather than one number, because every pool has its
-    /// own zygote and any of them can crash-loop. A counter fed by only the
+    /// External pools have no zygote. Each supervised pool has its own
+    /// zygote and any of them can crash-loop. A counter fed by only the
     /// default pool sits at zero while a route pool's application dies over and
     /// over — which is exactly the failure the metric exists to surface.
     pub zygote_restarts: Vec<(String, Arc<std::sync::atomic::AtomicU64>)>,
@@ -97,7 +97,21 @@ async fn respond(
         // be able to take a request. A pool with every child busy is still
         // ready — saturated is not broken — but a pool with no children is not.
         "/ready" => {
-            let ready = status.pool.ready() && status.named.iter().all(|(_, pool)| pool.ready());
+            // Connecting to an external socket checks access and availability
+            // without executing a PHP request. Bound the whole set of probes.
+            let ready = tokio::time::timeout(std::time::Duration::from_secs(1), async {
+                if !status.pool.probe_ready().await {
+                    return false;
+                }
+                for (_, pool) in &status.named {
+                    if !pool.probe_ready().await {
+                        return false;
+                    }
+                }
+                true
+            })
+            .await
+            .unwrap_or(false);
             if ready {
                 Some(("text/plain; charset=utf-8", "ready\n".to_owned()))
             } else {
@@ -139,12 +153,12 @@ fn metrics(status: &Status) -> String {
         );
         out.push_str("# TYPE phrust_pool_policy_info gauge\n");
     }
-    out.push_str("# HELP phrust_pool_children Children configured in a pool.\n");
+    out.push_str("# HELP phrust_pool_children Configured children or FastCGI dispatch slots.\n");
     out.push_str("# TYPE phrust_pool_children gauge\n");
     out.push_str("# HELP phrust_pool_live Children that have entered their request loop.\n");
     out.push_str("# TYPE phrust_pool_live gauge\n");
     out.push_str(
-        "# HELP phrust_pool_busy Children currently serving a request. Equal to \
+        "# HELP phrust_pool_busy Occupied children or FastCGI dispatch slots. Equal to \
          children means the pool is saturated and further requests are waiting.\n",
     );
     out.push_str("# TYPE phrust_pool_busy gauge\n");
@@ -196,6 +210,7 @@ fn metrics(status: &Status) -> String {
             let mode = match policy {
                 Policy::SingleUse => "single-use",
                 Policy::RequestCycle => "request-cycle",
+                Policy::FastCgi => "fastcgi",
                 Policy::Worker => "worker",
             };
             writeln!(
@@ -244,10 +259,9 @@ fn metrics(status: &Status) -> String {
             stats.micros.load(Relaxed) as f64 / 1e6
         )
         .unwrap();
-        out.push_str(&format!(
-            "phrust_pool_live{{pool=\"{name}\"}} {}\n",
-            pool.live()
-        ));
+        if pool.policy != Some(phrust_routing::Policy::FastCgi) {
+            writeln!(out, "phrust_pool_live{{{label}}} {}", pool.live()).unwrap();
+        }
         out.push_str(&format!(
             "phrust_pool_children{{pool=\"{name}\"}} {}\n",
             pool.children()

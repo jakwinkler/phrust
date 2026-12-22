@@ -22,11 +22,13 @@ pub enum Selector {
     Regex(String),
 }
 
-/// The isolation offered by one explicit pool.
+/// The execution policy of one explicit pool.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Policy {
     /// A booted PHP application can serve multiple requests.
     Worker,
+    /// External FastCGI responder. Process reuse is up to the backend.
+    FastCgi,
     /// Rebuild the application per request in reusable children.
     RequestCycle,
     /// Each child may serve at most one HTTP request.
@@ -36,7 +38,7 @@ pub enum Policy {
 /// The path and method constraints of one pool, before compilation.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RouteSpec {
-    /// Isolation wins over selector specificity.
+    /// Policy priority wins over selector specificity.
     pub policy: Policy,
     /// A nonempty set of alternative selectors for this pool.
     pub selectors: Vec<Selector>,
@@ -44,10 +46,10 @@ pub struct RouteSpec {
     pub methods: Vec<String>,
 }
 
-/// Compiled route selectors, in descending order of isolation.
+/// Compiled route selectors, in descending order of policy priority.
 #[derive(Clone, Debug)]
 pub struct RouteTable {
-    policies: [Rules; 3],
+    policies: [Rules; 4],
     methods: Vec<Vec<String>>,
 }
 
@@ -93,6 +95,7 @@ impl RouteTable {
             policies: [
                 Rules::compile(&routes, Policy::SingleUse)?,
                 Rules::compile(&routes, Policy::RequestCycle)?,
+                Rules::compile(&routes, Policy::FastCgi)?,
                 Rules::compile(&routes, Policy::Worker)?,
             ],
             methods: routes.into_iter().map(|route| route.methods).collect(),
@@ -221,6 +224,49 @@ fn anchored(pattern: &str) -> Result<Hir, String> {
     ]))
 }
 
+/// Two captures split a decoded path into the configured script and PATH_INFO.
+/// The script capture can verify a controller but can never choose one.
+#[derive(Clone, Debug)]
+pub struct SplitPathInfo(Regex);
+
+impl SplitPathInfo {
+    /// Compile once with the same full-path and size constraints as a route.
+    pub fn compile(pattern: &str) -> Result<Self, String> {
+        let regex = Regex::builder()
+            .configure(
+                Regex::config()
+                    .nfa_size_limit(Some(AUTOMATON_BYTES))
+                    .hybrid_cache_capacity(AUTOMATON_BYTES),
+            )
+            .build_from_hir(&anchored(pattern)?)
+            .map_err(|error| error.to_string())?;
+        if regex.captures_len() != 3 {
+            return Err("expected two capture groups for the script and PATH_INFO".into());
+        }
+        Ok(Self(regex))
+    }
+
+    /// Return the suffix for a fixed controller, or refuse a mismatched path.
+    pub fn split<'a>(&self, path: &'a str, script: &str) -> Option<&'a str> {
+        if path == script {
+            return Some("");
+        }
+        let suffix = path.strip_prefix(script)?;
+        if !suffix.starts_with('/') {
+            return None;
+        }
+        let mut captures = self.0.create_captures();
+        self.0.captures(path, &mut captures);
+        let first = captures.get_group(1)?;
+        let second = captures.get_group(2)?;
+        (first.start == 0
+            && first.end == script.len()
+            && second.start == first.end
+            && second.end == path.len())
+        .then_some(suffix)
+    }
+}
+
 #[derive(Clone, Debug)]
 struct Glob {
     segments: Vec<String>,
@@ -265,7 +311,7 @@ impl Glob {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use Policy::{RequestCycle, SingleUse, Worker};
+    use Policy::{FastCgi, RequestCycle, SingleUse, Worker};
     use Selector::{Exact, Glob, Prefix, Regex};
 
     fn route(policy: Policy, selector: Selector) -> RouteSpec {
@@ -334,10 +380,35 @@ mod tests {
     }
 
     #[test]
+    fn split_requires_both_captures_to_cover_the_fixed_controller_and_suffix() {
+        let script = "/update/index.php";
+        let split = SplitPathInfo::compile(r"^(/update/index\.php)(/.+)$").unwrap();
+        assert_eq!(split.split(script, script), Some(""));
+        assert_eq!(
+            split.split("/update/index.php/test/商品", script),
+            Some("/test/商品")
+        );
+        for path in ["/update", "/update/index.php/", "/update/other.php/x"] {
+            assert_eq!(split.split(path, script), None);
+        }
+        for pattern in [r"^(.+)$", r"(.+)(.)(.+)", "("] {
+            assert!(SplitPathInfo::compile(pattern).is_err());
+        }
+        for pattern in [r"(.+)/(.+)", r"(.+)(/.*)/x", r"(.+)(/.*)"] {
+            let other = SplitPathInfo::compile(pattern).unwrap();
+            assert_eq!(other.split("/update/index.php/a/x", script), None);
+        }
+    }
+
+    #[test]
     fn isolation_wins_before_specificity_in_any_order() {
         let mut routes = vec![
             route(Worker, Exact("/catalog/checkout/pay".into())),
             route(Worker, Prefix("/catalog".into())),
+            route(Worker, Exact("/catalog/admin".into())),
+            route(FastCgi, Glob("/catalog/admin/**".into())),
+            route(FastCgi, Prefix("/catalog/checkout/confirm".into())),
+            route(FastCgi, Exact("/catalog/checkout/review/cart".into())),
             route(RequestCycle, Prefix("/catalog/checkout".into())),
             route(SingleUse, Regex("/catalog/checkout/pay".into())),
             route(SingleUse, Glob("/*/checkout/review/**".into())),
@@ -348,6 +419,8 @@ mod tests {
                 ("/catalog/checkout/pay", SingleUse),
                 ("/catalog/checkout/review/cart", SingleUse),
                 ("/catalog/checkout", RequestCycle),
+                ("/catalog/checkout/confirm", RequestCycle),
+                ("/catalog/admin", FastCgi),
                 ("/catalog/shoes", Worker),
             ] {
                 let index = table.select(path, "GET").unwrap();

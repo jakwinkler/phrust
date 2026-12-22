@@ -1,4 +1,4 @@
-//! Dispatch to zygote children over a socket or to dedicated PHP threads.
+//! Dispatch to zygote children, external FastCGI sockets or dedicated PHP threads.
 
 use std::collections::VecDeque;
 use std::io;
@@ -14,13 +14,62 @@ use tokio::net::UnixStream;
 use tokio::sync::{Notify, OwnedSemaphorePermit, Semaphore};
 use tokio::time::timeout;
 
+mod fastcgi;
 mod local;
+mod params;
 pub use local::{LocalReply, LocalWorker, LocalWorkers};
+pub use params::FastCgiOptions;
+pub(crate) use params::RequestMeta;
 
 #[derive(Debug)]
 enum Backend {
     Socket(PathBuf),
+    FastCgi(Arc<FastCgiTarget>),
     InProcess(local::Dispatch),
+}
+
+#[derive(Debug)]
+struct FastCgiTarget {
+    socket: PathBuf,
+    docroot: String,
+    options: FastCgiOptions,
+}
+
+impl FastCgiTarget {
+    async fn dispatch(
+        &self,
+        request: PhpRequest,
+        allocation: OwnedSemaphorePermit,
+        meta: Option<RequestMeta>,
+        limit: Duration,
+    ) -> Result<PhpResponse, PoolError> {
+        let context = params::Context {
+            root: &self.docroot,
+            options: &self.options,
+            meta: meta.as_ref(),
+        };
+        let connect = UnixStream::connect(&self.socket);
+        let read = self.options.read_timeout;
+        if self.options.connect_timeout.is_none() && read.is_none() {
+            // Preserve a single total deadline when there are no route overrides.
+            return timeout(limit, async {
+                fastcgi::exchange(connect.await?, request, allocation, context, None, limit).await
+            })
+            .await
+            .unwrap_or(Err(PoolError::Timeout));
+        }
+        let stream = timeout(self.options.connect_timeout.unwrap_or(limit), connect)
+            .await
+            .map_err(|_| PoolError::Timeout)??;
+        let reply = fastcgi::exchange(stream, request, allocation, context, read, limit);
+        if read.is_some() {
+            reply.await
+        } else {
+            timeout(limit, reply)
+                .await
+                .unwrap_or(Err(PoolError::Timeout))
+        }
+    }
 }
 
 const MAX_OUTPUT: usize = 32 * 1024 * 1024;
@@ -85,6 +134,9 @@ pub enum PoolError {
     /// The child exceeded the buffered protocol limit.
     #[error("response too large")]
     TooLarge,
+    /// A single request parameter cannot fit in a PHP-FPM PARAMS record.
+    #[error("FastCGI request parameter too large")]
+    ParamsTooLarge,
 }
 
 /// A socket stays with one child. Never hold the lock across I/O or an await.
@@ -173,6 +225,37 @@ impl Pool {
         Self::with_backend(Backend::Socket(socket_path), concurrency)
     }
 
+    /// Limit concurrent exchanges with a separately managed FastCGI service.
+    /// The external socket is only ever connected to, including on readiness.
+    pub fn fastcgi(
+        socket: PathBuf,
+        docroot: &std::path::Path,
+        concurrency: usize,
+        seconds: u32,
+        options: FastCgiOptions,
+    ) -> Arc<Self> {
+        let target = FastCgiTarget {
+            socket,
+            docroot: options
+                .controller_root()
+                .unwrap_or(docroot)
+                .display()
+                .to_string(),
+            options,
+        };
+        let mut pool = Self::with_backend(Backend::FastCgi(Arc::new(target)), concurrency);
+        pool.policy = Some(Policy::FastCgi);
+        pool.exchange_timeout = Duration::from_secs(seconds.into());
+        Arc::new(pool)
+    }
+
+    pub(crate) fn fastcgi_options(&self) -> Option<&FastCgiOptions> {
+        match &self.backend {
+            Backend::FastCgi(target) => Some(&target.options),
+            _ => None,
+        }
+    }
+
     fn with_backend(backend: Backend, concurrency: usize) -> Self {
         Self {
             stats: DispatchStats::default(),
@@ -258,9 +341,21 @@ impl Pool {
         self.deadline_probe.get().map_or(0, |probe| probe())
     }
 
-    /// Whether this pool is ready to receive traffic.
+    /// Whether the local pool is ready to receive traffic. The status
+    /// listener additionally probes external responders on demand.
     pub fn ready(&self) -> bool {
-        !self.draining.load(Ordering::Relaxed) && self.live() > self.overdue()
+        !self.draining.load(Ordering::Relaxed)
+            && (matches!(self.backend, Backend::FastCgi(_)) || self.live() > self.overdue())
+    }
+
+    pub(crate) async fn probe_ready(&self) -> bool {
+        if !self.ready() {
+            return false;
+        }
+        match &self.backend {
+            Backend::FastCgi(target) => UnixStream::connect(&target.socket).await.is_ok(),
+            _ => true,
+        }
     }
 
     /// Mark this pool unavailable to readiness probes during shutdown.
@@ -268,7 +363,7 @@ impl Pool {
         self.draining.store(true, Ordering::Relaxed);
     }
 
-    /// Children configured in this pool.
+    /// Children configured in this pool, or FastCGI dispatch slots.
     pub fn children(&self) -> usize {
         self.children
     }
@@ -338,8 +433,18 @@ impl Pool {
 
     /// Sends one request to a child and collects its response.
     pub async fn dispatch(&self, request: PhpRequest) -> Result<PhpResponse, PoolError> {
+        self.dispatch_http(request, None).await
+    }
+
+    pub(crate) async fn dispatch_http(
+        &self,
+        request: PhpRequest,
+        meta: Option<RequestMeta>,
+    ) -> Result<PhpResponse, PoolError> {
         let start = tokio::time::Instant::now();
-        let result = self.dispatch_inner(request, start + QUEUE_TIMEOUT).await;
+        let result = self
+            .dispatch_inner(request, start + QUEUE_TIMEOUT, meta)
+            .await;
         let elapsed = start.elapsed().as_micros() as u64;
         let bucket = BOUNDS.partition_point(|bound| *bound < elapsed);
         self.stats.latency[bucket].fetch_add(1, Ordering::Relaxed);
@@ -365,6 +470,7 @@ impl Pool {
         &self,
         request: PhpRequest,
         deadline: tokio::time::Instant,
+        meta: Option<RequestMeta>,
     ) -> Result<PhpResponse, PoolError> {
         let waiting = self.waiting();
         // A reservation bounds both queued work and buffered replies. Local
@@ -377,18 +483,32 @@ impl Pool {
         .await
         .map_err(|_| PoolError::Busy)?
         .map_err(|_| PoolError::Busy)?;
-        let path = match &self.backend {
-            Backend::Socket(path) => path,
+        let acquire = async {
+            tokio::time::timeout_at(deadline, self.permits.clone().acquire_owned())
+                .await
+                .map_err(|_| PoolError::Busy)?
+                .map_err(|_| PoolError::Busy)
+        };
+        let (path, permit) = match &self.backend {
             Backend::InProcess(local) => {
                 return self
                     .dispatch_local(local, request, allocation, deadline, waiting)
                     .await;
             }
+            Backend::FastCgi(target) => {
+                let permit = acquire.await?;
+                drop(waiting);
+                self.dispatched.fetch_add(1, Ordering::Relaxed);
+                let target = target.clone();
+                let limit = self.exchange_timeout;
+                return self
+                    .run_exchange(permit, async move {
+                        target.dispatch(request, allocation, meta, limit).await
+                    })
+                    .await;
+            }
+            Backend::Socket(path) => (path, acquire.await?),
         };
-        let permit = tokio::time::timeout_at(deadline, self.permits.clone().acquire_owned())
-            .await
-            .map_err(|_| PoolError::Busy)?
-            .expect("pool semaphore is never closed");
         // Wait for the child to actually accept before sending the request.
         // A cancelled or expired connection in the socket backlog carries
         // no PHP work and can be discarded safely.
@@ -401,19 +521,30 @@ impl Pool {
             self.failed.fetch_add(1, Ordering::Relaxed);
         })?;
 
-        // Once dispatched the child can commit side effects even if the
-        // HTTP client leaves. Only the exchange task may release this slot.
-        let failed = self.failed.clone();
         let idle = (self.policy != Some(Policy::SingleUse)).then(|| self.idle.clone());
         let limit = self.exchange_timeout;
-        tokio::spawn(async move {
-            let _permit = permit;
-            let result = timeout(
+        self.run_exchange(permit, async move {
+            timeout(
                 limit,
                 Self::exchange(stream, request, allocation, idle.as_deref()),
             )
             .await
-            .unwrap_or(Err(PoolError::Timeout));
+            .unwrap_or(Err(PoolError::Timeout))
+        })
+        .await
+    }
+
+    // Once dispatched the backend can commit side effects even if the
+    // HTTP client leaves. Only the exchange task may release this slot.
+    async fn run_exchange(
+        &self,
+        permit: OwnedSemaphorePermit,
+        exchange: impl Future<Output = Result<PhpResponse, PoolError>> + Send + 'static,
+    ) -> Result<PhpResponse, PoolError> {
+        let failed = self.failed.clone();
+        tokio::spawn(async move {
+            let _permit = permit;
+            let result = exchange.await;
             if result.is_err() {
                 failed.fetch_add(1, Ordering::Relaxed);
             }
@@ -789,6 +920,52 @@ mod tests {
             "phrust-pool-test-{}-{name}.sock",
             std::process::id()
         ))
+    }
+
+    #[tokio::test]
+    async fn fastcgi_retains_capacity_after_client_disconnect_and_leaves_socket_in_place() {
+        let path = socket_path("external");
+        let listener = UnixListener::bind(&path).unwrap();
+        let pool = Pool::fastcgi(
+            path.clone(),
+            "/srv/public".as_ref(),
+            1,
+            5,
+            FastCgiOptions::default(),
+        );
+        let capacity = pool.outputs.available_permits();
+        let mut first = Box::pin(pool.dispatch(request()));
+        pending(first.as_mut()).await;
+        let (mut backend, _) = timeout(Duration::from_secs(2), listener.accept())
+            .await
+            .unwrap()
+            .unwrap();
+        // Wait for BEGIN_REQUEST to reach the external responder.
+        assert_eq!(backend.read_u32().await.unwrap(), 0x0101_0001);
+        drop(first);
+        assert_eq!(pool.busy(), 1);
+        assert_eq!(pool.outputs.available_permits(), capacity - MAX_OUTPUT);
+        let expired = pool
+            .dispatch_inner(request(), tokio::time::Instant::now(), None)
+            .await;
+        assert!(matches!(expired, Err(PoolError::Busy)));
+        assert_eq!(pool.dispatched(), 1);
+        // The responder closes before END_REQUEST. No replay or socket removal.
+        drop(backend);
+        timeout(Duration::from_secs(2), async {
+            while pool.busy() != 0 {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .unwrap();
+        assert_eq!(pool.failed(), 1);
+        assert_eq!(pool.outputs.available_permits(), capacity);
+        pool.begin_drain();
+        assert!(!pool.probe_ready().await);
+        drop(pool);
+        assert!(path.exists());
+        std::fs::remove_file(path).unwrap();
     }
 
     async fn read_request(stream: &mut UnixStream) -> PhpRequest {

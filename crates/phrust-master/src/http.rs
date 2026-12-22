@@ -18,8 +18,15 @@ use tokio::net::TcpListener;
 use tokio::sync::{Semaphore, watch};
 use tokio::time::timeout;
 
-use crate::pool::{Pool, PoolError};
-use phrust_routing::{Resolution, Routing, resolve};
+use crate::pool::{Pool, PoolError, RequestMeta};
+use phrust_routing::{Resolution, Routing, resolve_with_controller};
+
+#[derive(Clone)]
+struct ConnectionInfo {
+    remote_addr: String,
+    remote_port: u16,
+    local: SocketAddr,
+}
 
 /// What the server serves.
 #[derive(Debug, Clone)]
@@ -95,6 +102,9 @@ pub async fn serve(
         .collect();
 
     let mut connections = tokio::task::JoinSet::new();
+    let has_fastcgi = all_pools
+        .iter()
+        .any(|pool| pool.fastcgi_options().is_some());
     let (shutdown, _) = watch::channel(());
     let budget = Arc::new(Semaphore::new(128 * 1024 * 1024));
     loop {
@@ -108,7 +118,15 @@ pub async fn serve(
         let fallback_pool = fallback_pool.clone();
         let route_pools = route_pools.clone();
         let site = site.clone();
-        let remote_addr = peer.ip().to_string();
+        let info = ConnectionInfo {
+            remote_addr: peer.ip().to_string(),
+            remote_port: peer.port(),
+            local: if has_fastcgi {
+                stream.local_addr().unwrap_or(listen)
+            } else {
+                listen
+            },
+        };
         let mut stop = shutdown.subscribe();
         let budget = budget.clone();
         connections.spawn(async move {
@@ -119,7 +137,7 @@ pub async fn serve(
                     fallback_pool.clone(),
                     route_pools.clone(),
                     site.clone(),
-                    remote_addr.clone(),
+                    info.clone(),
                     budget.clone(),
                 )
             });
@@ -293,7 +311,7 @@ async fn handle(
     fallback_pool: Option<Arc<Pool>>,
     route_pools: Arc<RoutePools>,
     site: Arc<Site>,
-    remote_addr: String,
+    info: ConnectionInfo,
     budget: Arc<Semaphore>,
 ) -> Result<Response<ResponseBody>, Infallible> {
     let method = request.method().as_str().to_owned();
@@ -321,7 +339,11 @@ async fn handle(
 
     // Decide what this path means before reading a body: a static file or a
     // refusal never needs one.
-    let (script_filename, script_name, path_info, rewritten_query, origin) = match &site.docroot {
+    let controller_root = chosen
+        .fastcgi_options()
+        .and_then(|options| options.controller_root());
+    let (script_filename, script_name, mut path_info, rewritten_query, origin) = match &site.docroot
+    {
         None => (
             String::new(),
             String::new(),
@@ -329,41 +351,43 @@ async fn handle(
             None,
             phrust_routing::Origin::Docroot,
         ),
-        Some(docroot) => match resolve(docroot, &path, index, &site.routing) {
-            Resolution::NotFound => return Ok(not_found()),
-            Resolution::Static { path } => {
-                return Ok(match open_static(&path).await {
-                    Ok((file, length)) => Response::builder()
-                        .status(StatusCode::OK)
-                        .header("content-type", phrust_routing::content_type(&path))
-                        .body(
-                            FileBody {
-                                file,
-                                remaining: length,
-                            }
-                            .boxed(),
-                        )
-                        .expect("response is well formed"),
-                    Err(error) => {
-                        tracing::warn!(%error, path = %path.display(), "static read failed");
-                        not_found()
-                    }
-                });
+        Some(docroot) => {
+            match resolve_with_controller(docroot, &path, index, &site.routing, controller_root) {
+                Resolution::NotFound => return Ok(not_found()),
+                Resolution::Static { path } => {
+                    return Ok(match open_static(&path).await {
+                        Ok((file, length)) => Response::builder()
+                            .status(StatusCode::OK)
+                            .header("content-type", phrust_routing::content_type(&path))
+                            .body(
+                                FileBody {
+                                    file,
+                                    remaining: length,
+                                }
+                                .boxed(),
+                            )
+                            .expect("response is well formed"),
+                        Err(error) => {
+                            tracing::warn!(%error, path = %path.display(), "static read failed");
+                            not_found()
+                        }
+                    });
+                }
+                Resolution::Script {
+                    path,
+                    script_name,
+                    path_info,
+                    query,
+                    origin,
+                } => (
+                    path.display().to_string(),
+                    script_name,
+                    path_info,
+                    query,
+                    origin,
+                ),
             }
-            Resolution::Script {
-                path,
-                script_name,
-                path_info,
-                query,
-                origin,
-            } => (
-                path.display().to_string(),
-                script_name,
-                path_info,
-                query,
-                origin,
-            ),
-        },
+        }
     };
     // Generated assets always use the dedicated pool when configured.
     // Discovery may resolve a real script beneath a warm prefix. It must
@@ -386,6 +410,29 @@ async fn handle(
     {
         chosen = target;
     }
+
+    let meta = if let Some(options) = chosen.fastcgi_options() {
+        if let Some(split) = &options.split {
+            let Some(suffix) = split.split(&path, &script_name) else {
+                return Ok(not_found());
+            };
+            path_info = suffix.to_owned();
+        } else if path == script_name {
+            path_info.clear();
+        }
+        Some(RequestMeta {
+            remote_port: info.remote_port,
+            local: info.local,
+            protocol: if request.version() == hyper::Version::HTTP_10 {
+                "HTTP/1.0"
+            } else {
+                "HTTP/1.1"
+            },
+            document_uri: path.into_owned(),
+        })
+    } else {
+        None
+    };
 
     // A fallback script is told which path it was asked for, and Apache's
     // rewrite replaces the query rather than appending to it.
@@ -443,13 +490,13 @@ async fn handle(
         query,
         headers,
         body,
-        remote_addr,
+        remote_addr: info.remote_addr,
         script_filename,
         script_name,
         path_info,
     };
 
-    match chosen.dispatch(php_request).await {
+    match chosen.dispatch_http(php_request, meta).await {
         Ok(php_response) => {
             let mut builder = Response::builder()
                 .status(StatusCode::from_u16(php_response.status).unwrap_or(StatusCode::OK));
@@ -475,6 +522,7 @@ async fn handle(
         Err(error) => {
             tracing::error!(%error, "dispatch failed");
             Ok(error_response(match error {
+                PoolError::ParamsTooLarge => StatusCode::BAD_REQUEST,
                 PoolError::Busy => StatusCode::SERVICE_UNAVAILABLE,
                 PoolError::Timeout => StatusCode::GATEWAY_TIMEOUT,
                 _ => StatusCode::BAD_GATEWAY,

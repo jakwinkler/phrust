@@ -12,7 +12,7 @@ mod in_process;
 mod init;
 mod supervisor;
 
-use config::{Config, Mode, RequestFormat};
+use config::{Config, Mode, RequestFormat, RouteMode};
 use phrust_zygote::Isolation;
 use supervisor::Supervisor;
 
@@ -508,6 +508,24 @@ fn serve(settings: Config, route_table: Option<phrust_routing::RouteTable>) {
              rest of the block, so directives after it are silently ignored"
         );
     }
+    // FPM owns the worker lifetime. A change to PHP_VALUE can outlive
+    // the request and affect another caller of the same pool.
+    let mut profiles = std::collections::HashMap::new();
+    for route in &settings.pool.route {
+        if let Some(socket) = &route.socket {
+            let ini = route
+                .fastcgi
+                .as_ref()
+                .and_then(|options| options.php_value());
+            if profiles
+                .insert(socket, ini)
+                .is_some_and(|previous| previous != ini)
+            {
+                tracing::warn!(socket = %socket.display(),
+                    "routes with different PHP settings share a FastCGI socket. FPM can retain settings between requests. Use separate pools for different settings.");
+            }
+        }
+    }
     let site = phrust_master::Site {
         docroot: docroot.clone(),
         index: index.clone(),
@@ -707,8 +725,8 @@ fn serve(settings: Config, route_table: Option<phrust_routing::RouteTable>) {
         env: Vec::new(),
     });
 
-    // Multiple selectors for a route always share one supervisor, one set of
-    // permits and one metrics label. Legacy prefixes inherit the default limit.
+    // Selectors on one route share a budget and metrics label. External
+    // sockets belong to FPM and must never be passed to a supervisor.
     let route_pools: Vec<_> = settings
         .pool
         .route
@@ -716,7 +734,20 @@ fn serve(settings: Config, route_table: Option<phrust_routing::RouteTable>) {
         .filter(|_| supports_routes && !direct)
         .enumerate()
         .map(|(i, route)| {
-            let mode = route.mode.unwrap_or(Mode::Worker);
+            let mode = match route.mode {
+                Some(RouteMode::FastCgi) => {
+                    let pool = phrust_master::Pool::fastcgi(
+                        route.socket.clone().expect("validated FastCGI socket"),
+                        docroot.as_deref().expect("validated document root"),
+                        route.children,
+                        settings.server.request_timeout,
+                        route.fastcgi.clone().unwrap_or_default(),
+                    );
+                    return (route.label().to_owned(), None, pool);
+                }
+                Some(RouteMode::Process(mode)) => mode,
+                None => Mode::Worker,
+            };
             let controller = route.index.as_deref().unwrap_or(&index);
             let limit = if mixed {
                 route
@@ -744,9 +775,9 @@ fn serve(settings: Config, route_table: Option<phrust_routing::RouteTable>) {
                 }),
                 worker: route.worker.as_ref(),
                 format,
-                env: route.env.clone().into_iter().collect(),
+                env: route.env.clone().into_iter().flatten().collect(),
             });
-            (route.label().to_owned(), supervisor, pool)
+            (route.label().to_owned(), Some(supervisor), pool)
         })
         .collect();
 
@@ -827,11 +858,9 @@ fn serve(settings: Config, route_table: Option<phrust_routing::RouteTable>) {
                         .as_ref()
                         .map(|(supervisor, _)| ("fallback".to_owned(), supervisor.restarts())),
                 )
-                .chain(
-                    route_pools
-                        .iter()
-                        .map(|(prefix, supervisor, _)| (prefix.clone(), supervisor.restarts())),
-                )
+                .chain(route_pools.iter().filter_map(|(prefix, supervisor, _)| {
+                    Some((prefix.clone(), supervisor.as_ref()?.restarts()))
+                }))
                 .collect(),
         };
         runtime.spawn(async move {
@@ -872,7 +901,9 @@ fn serve(settings: Config, route_table: Option<phrust_routing::RouteTable>) {
     ));
 
     for (_, supervisor, _) in &route_pools {
-        supervisor.stop();
+        if let Some(supervisor) = supervisor {
+            supervisor.stop();
+        }
     }
     if let Some((supervisor, _)) = &fallback_pool {
         supervisor.stop();
