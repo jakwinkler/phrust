@@ -219,6 +219,12 @@ const { chromium } = require('playwright'),
         await click('#fastcgi a[href="/docs/configuration#fastcgi"]');
         assert.match(await text('#fastcgi'), /pm.max_children = 8/);
         await click('#server a[href="/docs/deployment#proxy"]');
+        assert.equal(await text('#nginx .tok-variable'), '$host');
+        assert.equal(await text('#apache .tok-keyword'), '<VirtualHost');
+        assert.equal(await text('#h2o .tok-string:last-child'), 'http://127.0.0.1:8080/');
+        const colors = await page.locator('#nginx code span').evaluateAll(
+            tokens => tokens.map(token => getComputedStyle(token).color));
+        assert(new Set(colors).size >= 4, 'Proxy directives, variables, strings and values should look distinct');
         for (const name of ['nginx', 'apache', 'h2o']) {
             const file = await context.request.get(base + '/examples/proxies/' + name + '.conf');
             assert(file.ok());
@@ -278,6 +284,8 @@ const { chromium } = require('playwright'),
         assert.equal(new URL(nojs.url()).hash, '#plans');
         await nojs.click('#navigation a[href="/docs"]');
         await nojs.click('.guide-index a[href="/docs/amphp"]');
+        assert.equal(await nojs.locator('#worker .tok-variable').first().textContent(), '$prices');
+        assert.match(await nojs.locator('#worker .tok-comment').first().textContent(), /^\/\//);
         await nojs.uncheck('#amp-overlap');
         assert.match(await nojs.locator('.amp-result').innerText(), /finishes at 25 ms/);
         await nojs.click('.guide-index a[href="/docs/workers"]');

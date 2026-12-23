@@ -116,6 +116,11 @@ node website/tests/videos.cjs https://phrust.dev
   Add the URL to `GUIDE_GROUPS` in `src/guides.php`.
   The same source generates the HTML, Markdown, full context, search index
   and sitemap.
+- `src/syntax.php` highlights authored examples on the server. Use the labels
+  `PHP`, `Shell`, `TOML`, `INI`, `nginx`, `Apache`, `YAML` or `Python`.
+  Prompts and unknown languages stay plain. Keep source text in the guide
+  so Markdown, downloads and clipboard contents match. Each worker caches
+  the rendered examples, so only pass fixed site content to `snippet()`.
 - The **1.1.0 Stable** header link opens `/docs/1.1.0`.
   `data/preview.php` supplies both the request picker and its Markdown table
   at `/docs/1.1.0.md`. The picker works without JavaScript and sends no

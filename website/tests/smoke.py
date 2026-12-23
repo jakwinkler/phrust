@@ -49,12 +49,19 @@ class Page(HTMLParser):
         super().__init__()
         self.links, self.ids, self.assets = [], set(), set()
         self.videos, self.captions = [], []
+        self.snippets, self.highlighted = [], set()
+        self.in_pre = False
         self.body = get(path).decode()
         self.feed(self.body)
         assert '<h1>' in self.body and '</html>' in self.body, path
 
     def handle_starttag(self, tag, attrs):
         info = dict(attrs)
+        if tag == 'pre':
+            self.in_pre = True
+            self.snippets.append('')
+        elif self.in_pre and tag == 'span' and 'tok-' in info.get('class', ''):
+            self.highlighted.add(len(self.snippets) - 1)
         if 'id' in info:
             assert info['id'] not in self.ids
             self.ids.add(info['id'])
@@ -75,6 +82,28 @@ class Page(HTMLParser):
         if tag == 'link' and info.get('rel') in ('stylesheet', 'preload', 'icon'):
             self.assets.add(info['href'])
 
+    def handle_data(self, data):
+        if self.in_pre:
+            self.snippets[-1] += data
+
+    def handle_endtag(self, tag):
+        if tag == 'pre':
+            self.in_pre = False
+
+
+def check_snippets(url, page, markdown):
+    # Compare textContent from server-rendered code to the plain fenced examples.
+    blocks = re.findall(r'^```(\w+)\n(.*?)\n```$', markdown, re.M | re.S)
+    if url == '/':
+        # The homepage combines the installer and CLI tabs in one Markdown block.
+        install, cli, docker = page.snippets
+        assert blocks == [('sh', install + '\n' + cli)] and 'docker run' in docker
+        assert page.highlighted == {0, 1, 2}
+        return
+    assert page.snippets == [source for _, source in blocks], url
+    expected = {i for i, (language, _) in enumerate(blocks) if language != 'text'}
+    assert page.highlighted == expected, (url, page.highlighted, expected)
+
 
 def check_release_guide(pages, markdown):
     for path in ('/', '/docs', RELEASE_GUIDE):
@@ -93,6 +122,7 @@ def check_release_guide(pages, markdown):
     assert RELEASE_GUIDE + '.md' in page.links
     assert '/compare#differences' in page.links and ORIGIN + '/compare#differences' in markdown
     article = page.body.partition('<article')[2].partition('</article>')[0]
+    article = unescape(re.sub(r'<[^>]+>', '', article))
     assert '# Phrust 1.1.0 (Stable)' in markdown
     assert 'Stable release · 22 December 2026' in article
     assert 'https://github.com/jakwinkler/phrust/releases/tag/v1.1.0' in page.links
@@ -149,7 +179,7 @@ def check_proxies(page, markdown):
         assert get(path, None) == example, path
         code = example.decode().rstrip()
         section = page.body.partition(f'<section id="{name}">')[2].partition('</section>')[0]
-        assert code in unescape(section), name
+        assert code in unescape(re.sub(r'<[^>]+>', '', section)), name
         block = f'```{language}\n{code}\n```'
         assert block in markdown and block in book, name
     print('nginx, Apache and H2O examples match the downloads, HTML, Markdown and book')
@@ -206,6 +236,9 @@ def check_pages():
         assert content.startswith(b'---\nagent:\n') and b'/.well-known/search?q={query}' in content, md
         body = content.split(b'\n---\n\n', 1)[1]
         assert body.startswith(b'# ') and (url == '/' or body in full), md
+        check_snippets(url, pages[url], body.decode())
+        if url == '/docs':
+            assert pages['/'].snippets[2].encode() in body
         if url in VIDEO_CUES:
             page = pages[url]
             assert len(page.videos) == len(page.captions) == 1
@@ -240,7 +273,7 @@ def check_pages():
                   '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.png': 'image/png'}['.' + urlsplit(url).path.split('.')[-1]])
     assert f'Sitemap: {ORIGIN}/sitemap.xml'.encode() in get('/robots.txt', 'text/plain')
     assert get('/not-a-page', status=404)
-    assert 'docker run' in Page('/?setup=docker').body
+    assert Page('/?setup=docker').snippets == pages['/'].snippets
     assert b'worker.php' in get('/docs/workers.md', 'text/markdown')
     config = get('/docs/configuration.md', 'text/markdown').decode()
     for table in ('[server]', '[php]', '[php.directives]', '[routing]', '[[routing.fallback]]',

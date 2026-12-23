@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__.'/syntax.php';
+
 const AUTHOR_GITHUB = 'https://github.com/jakwinkler';
 const REPO = AUTHOR_GITHUB.'/phrust';
 const ORIGIN = 'https://phrust.dev';
@@ -88,22 +90,11 @@ function copyButton(): string
 
 function snippet(string $lang, string $text, string $highlight = ''): string
 {
-    $lines = [];
-    foreach (explode("\n", $text) as $line) {
-        $markup = h($line);
-        if ($highlight !== '') {
-            $term = h($highlight);
-            $markup = str_replace($term, '<mark>'.$term.'</mark>', $markup);
-        }
-        if ($lang === 'Shell' && $line !== '' && !str_starts_with($line, '#') && !str_starts_with($line, ' ')) {
-            $markup = '<span class="command">' . $markup . '</span>';
-        } elseif (str_starts_with($line, '#')) {
-            $markup = '<span class="comment">' . $markup . '</span>';
-        }
-        $lines[] = $markup;
-    }
-    return '<div class="snippet"><div class="codebar">' . icon('terminal', 16) . h($lang) . copyButton()
-        . '</div><pre tabindex="0"><code>' . implode("\n", $lines) . '</code></pre></div>';
+    // Only the site's fixed examples reach this cache. Render each once per worker.
+    static $snippets = [];
+    return $snippets[$lang][$highlight][$text] ??= '<div class="snippet"><div class="codebar">'
+        . icon('terminal', 16) . h($lang) . copyButton() . '</div><pre tabindex="0"><code>'
+        . snippetSource($lang, $text, $highlight) . '</code></pre></div>';
 }
 
 function plainLink(string $url, string $text, string $symbol = 'arrow'): string

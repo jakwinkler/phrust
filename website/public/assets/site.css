@@ -113,8 +113,13 @@ video {display:block;width:100%;height:auto;aspect-ratio:4/5;background:#18181b}
 .copy.copied {color:#aff7ab}
 pre {overflow:auto;padding:17px 20px 19px;font:430 14px/1.82 var(--mono);tab-size:4;scrollbar-width:thin}
 .snippet pre:focus-visible {outline-offset:-3px}
-.quickstart .command:before {content:'$';color:#ff8359;margin-right:12px;user-select:none}
-.comment {color:#aaaebd}
+.quickstart .tok-command:before {content:'$';color:#ff8359;margin-right:12px;user-select:none}
+.snippet .tok-command,.snippet .tok-keyword {color:#ff9b73;font-weight:580}
+.snippet .tok-key {color:#8ed4ff}
+.snippet .tok-string {color:#a7e6bc}
+.snippet .tok-variable {color:#ffda90}
+.snippet .tok-value {color:#d5b3ff}
+.snippet .tok-comment {color:#aaaebd}
 .quickstart .snippet {min-height:128px}
 .snippet pre {white-space:pre-wrap;overflow-wrap:anywhere}
 .usage {
@@ -275,8 +280,8 @@ tbody tr:hover {background:var(--soft)}
 .worker-code-grid,.gallery-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:22px}
 .worker-code-grid p {margin-top:14px;font-size:16px}
 .worker-code-grid pre {line-height:1.62;font-size:clamp(13px,1.26vw,16px)}
-.worker-code-grid mark {color:#ff986a;background:transparent;font-weight:680}
-.worker-code-grid>div+div mark {color:#d1ef77}
+.worker-code-grid mark {color:#ffaf89;background:#ff793428;border-radius:3px;font-weight:680}
+.worker-code-grid>div+div mark {color:#d1ef77;background:#aeda4f22}
 .visit-test {margin-top:22px;padding:17px 20px;background:var(--soft);border-radius:10px;font-size:15px}
 .visit-test span {font:500 14px var(--mono);letter-spacing:-.025em}
 .visit-test b {color:var(--link)}
