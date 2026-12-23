@@ -8,6 +8,10 @@ the rest. For example, a store can keep catalog workers warm, give each
 checkout request a fresh PHP process and run the admin area with FPM's
 own extensions, memory limit and Unix account.
 
+For the browser-facing HTTPS connection, use the [nginx, Apache or H2O
+reverse proxy examples](deployment.md#reverse-proxy-setup). That proxy
+speaks HTTP to Phrust. Only the hop from Phrust to PHP-FPM uses FastCGI.
+
 If you already have a [mixed configuration](1.1.0.md#mixed-configuration)
 and a local PHP-FPM socket, add one route to `phrust.toml`.
 

@@ -107,7 +107,7 @@ docker compose run --rm dev cargo test --workspace -- --test-threads=1
 - [Benchmark history](docs/benchmark-history.md) — earlier experiments and corrections
 - [Shared cache and sessions](docs/shared-store.md) — memory, LMDB and framework adapters
 - [Testing real applications](docs/testing-real-applications.md) — Symfony, session isolation, security
-- [Deployment](docs/deployment.md) — what to put in front, how to stop it, what to watch
+- [Deployment](docs/deployment.md) — HTTPS examples for [nginx](docs/deployment.md#nginx), [Apache](docs/deployment.md#apache) and [H2O](docs/deployment.md#h2o), plus shutdown and monitoring
 - [Getting started](docs/getting-started.md) — `phrust init`, and running any PHP app
 - [Running Symfony](docs/running-symfony.md) — quick start, worker mode, troubleshooting
 - [Running Laravel](docs/running-laravel.md) — quick start, worker mode, troubleshooting

@@ -34,6 +34,9 @@ For example, you can reuse workers for catalog reads, give each checkout
 request a fresh child and [send admin requests to PHP-FPM](fastcgi.md).
 Enable these options explicitly in `phrust.toml`.
 
+For HTTPS, follow the [nginx, Apache or H2O setup](deployment.md#reverse-proxy-setup).
+It includes downloadable configurations and a local check before changing DNS.
+
 ## Making it fast
 
 Worker mode boots the application once and serves many requests from it.

@@ -108,7 +108,8 @@ function markdown(array $page): string
             } else {
                 [$language, $code] = $block;
                 $tag = match ($language) {
-                    'Shell' => 'bash', 'PHP' => 'php', 'TOML' => 'toml', 'INI' => 'ini', 'Python' => 'python', 'nginx' => 'nginx', default => 'text',
+                    'Shell' => 'bash', 'PHP' => 'php', 'TOML' => 'toml', 'INI' => 'ini', 'Python' => 'python',
+                    'nginx' => 'nginx', 'Apache' => 'apache', 'YAML' => 'yaml', default => 'text',
                 };
                 $text .= "\x60\x60\x60".$tag."\n".$code."\n\x60\x60\x60\n\n";
             }

@@ -218,7 +218,14 @@ const { chromium } = require('playwright'),
         assert.match(await text('#fastcgi'), /magento-admin\.sock/);
         await click('#fastcgi a[href="/docs/configuration#fastcgi"]');
         assert.match(await text('#fastcgi'), /pm.max_children = 8/);
-        for (const path of ['/about', '/', '/compare', '/activity', '/docs/1.1.0', '/docs/workers', '/docs/amphp', '/benchmarks/modes', '/docs/configuration', '/benchmarks?metric=cycles_per_request', '/benchmarks/soak', '/benchmarks/emcube']) {
+        await click('#server a[href="/docs/deployment#proxy"]');
+        for (const name of ['nginx', 'apache', 'h2o']) {
+            const file = await context.request.get(base + '/examples/proxies/' + name + '.conf');
+            assert(file.ok());
+            await click('#' + name + ' .copy');
+            assert.equal(await page.evaluate(() => navigator.clipboard.readText()), (await file.text()).trimEnd());
+        }
+        for (const path of ['/about', '/', '/compare', '/activity', '/docs/1.1.0', '/docs/workers', '/docs/amphp', '/benchmarks/modes', '/docs/configuration', '/docs/deployment', '/benchmarks?metric=cycles_per_request', '/benchmarks/soak', '/benchmarks/emcube']) {
             await page.goto(base + path);
             await page.evaluate(() => document.fonts.ready);
             for (const width of [320, 390, 741, 821, 901, 980, 1111, 1400]) {

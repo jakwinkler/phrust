@@ -56,6 +56,7 @@ SH],
             'next' => [
                 'Choose a lifecycle',
                 'Start with the default. Check a dynamic route and a static file before switching to workers. The server handles HTTP/1.1. Terminate HTTPS at a reverse proxy when exposing an application publicly.',
+                ['Link', '/docs/deployment#proxy', 'Configure nginx, Apache or H2O for HTTPS'],
                 ['Link', '/docs/1.1.0#configuration', 'Mix warm workers, single-use processes and PHP-FPM routes'],
             ],
         ],
@@ -253,28 +254,71 @@ TOML],
     ],
     '/docs/deployment' => [
         'title' => 'Deployment',
-        'lead' => 'Run Phrust on Linux behind a reverse proxy. Start with a canary, compare it with your existing service and keep a rollback available.',
+        'lead' => 'Serve HTTPS with nginx, Apache or H2O. Choose one configuration below, then check your app through the proxy before switching traffic.',
         'sections' => [
             'proxy' => [
-                'Put a reverse proxy in front',
-                'Phrust serves HTTP/1.1. Use a proxy for certificates, HTTPS and HTTP/2 or HTTP/3. Bind the app privately and forward the original host and scheme. This nginx location belongs inside a configured server block.',
-                ['nginx',<<<'NGINX'
-location / {
-    proxy_pass http://127.0.0.1:8080;
-    proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-Proto $scheme;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-}
-NGINX],
+                'Start Phrust on loopback',
+                'These examples assume a single proxy and Phrust on the same host. Merge these listeners into the existing `[server]` table in `phrust.toml`. Keep the status port private.',
+                ['TOML', <<<'TOML'
+[server]
+listen = "127.0.0.1:8080"
+status_listen = "127.0.0.1:9090"
+TOML],
+                ['Shell', 'phrust serve --config phrust.toml'],
+                'The proxy sends HTTP/1.1 to port 8080. Forward the whole site so Phrust can serve static files and choose a pool by URL and method. Remove competing PHP handlers and front-controller rewrites from this virtual host. Only Phrust needs to know about any downstream PHP-FPM routes.',
+                'Replace `example.com` and both certificate paths. Use your certificate chain and matching private key. The examples listen on 443 only. Commands assume Debian 12 and a running proxy service.',
+                ['Link', '/docs/configuration#fastcgi', 'Send selected routes from Phrust to PHP-FPM'],
+            ],
+            'nginx' => [
+                'nginx',
+                'Save the server block as `/etc/nginx/conf.d/phrust.conf`. The `proxy_pass` URL has no path suffix, so nginx passes the original request URI to Phrust.',
+                ['nginx', rtrim(file_get_contents(ROOT.'/public/examples/proxies/nginx.conf'))],
+                ['Link', '/examples/proxies/nginx.conf', 'Download nginx.conf'],
+                ['Shell', 'sudo nginx -t && sudo systemctl reload nginx'],
+                ['Link', 'https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_pass', 'nginx proxy directives'],
+            ],
+            'apache' => [
+                'Apache',
+                'Save the virtual host as `/etc/apache2/sites-available/phrust.conf`. Apache preserves the public host and adds the client address when forwarding. Move any required `.htaccess` rules into the virtual host or your Phrust routing configuration.',
+                ['Apache', rtrim(file_get_contents(ROOT.'/public/examples/proxies/apache.conf'))],
+                ['Link', '/examples/proxies/apache.conf', 'Download apache.conf'],
+                ['Shell', <<<'SH'
+sudo a2enmod ssl headers proxy proxy_http
+sudo a2ensite phrust.conf
+sudo apache2ctl configtest && sudo systemctl reload apache2
+SH],
+                ['Link', 'https://httpd.apache.org/docs/2.4/mod/mod_proxy.html', 'Apache mod_proxy reference'],
+            ],
+            'h2o' => [
+                'H2O',
+                'Use this standalone `/etc/h2o/h2o.conf` for one site. If H2O already hosts other sites, keep their listeners and merge the new host into `hosts`. H2O adds the forwarded scheme and client address by default. Its I/O timeout uses milliseconds.',
+                ['YAML', rtrim(file_get_contents(ROOT.'/public/examples/proxies/h2o.conf'))],
+                ['Link', '/examples/proxies/h2o.conf', 'Download h2o.conf'],
+                ['Shell', 'sudo h2o -t -c /etc/h2o/h2o.conf && sudo systemctl reload h2o'],
+                ['Link', 'https://h2o.examp1e.net/configure/proxy_directives.html', 'H2O proxy directives'],
+            ],
+            'verify-proxy' => [
+                'Verify HTTPS',
+                'In a second terminal on the proxy host, replace `example.com` with the certificate hostname. The final command tests HTTPS locally before DNS changes.',
+                ['Shell', <<<'SH'
+curl -fsS http://127.0.0.1:9090/ready
+curl -i -H 'Host: example.com' http://127.0.0.1:8080/
+curl -i --resolve example.com:443:127.0.0.1 https://example.com/
+SH],
+                'Expect `ready` and your application’s page or intended redirect. Verify a dynamic route and a static file. If only HTTPS returns 502, first check whether the proxy can reach port 8080. For repeated redirects, check how the framework detects HTTPS behind its trusted proxy.',
+                'PHP sees the proxy peer in `REMOTE_ADDR`. Configure your framework to trust the known proxy for `X-Forwarded-For` and `X-Forwarded-Proto`. The forwarded scheme does not automatically set PHP’s `HTTPS` variable. If a CDN sits in front, account for that extra hop when configuring client addresses.',
+                'Tested with Phrust 1.1.0, nginx 1.22.1, Apache 2.4.72 and H2O 2.2.5 in separate Debian 12 containers.',
+                ['Link', REPO.'/blob/HEAD/tests/ci/proxies.sh', 'Reproduce the HTTPS checks in Docker'],
             ],
             'status' => [
                 'Check readiness and capacity',
-                'Set `server.status_listen` to `127.0.0.1:9090`. The status listener is separate from application routing. Check readiness before shifting traffic.',
+                'Check the private status listener directly on the Phrust host before shifting traffic.',
                 ['Shell', "curl -fsS http://127.0.0.1:9090/health\ncurl -fsS http://127.0.0.1:9090/ready\ncurl -fsS http://127.0.0.1:9090/metrics"],
-                'Health reports whether the master responds. Readiness requires a live worker within deadline in each pool. Monitor `phrust_pool_queued`, `phrust_pool_overdue`, `phrust_dispatch_seconds` and `phrust_zygote_restarts_total`.',
+                'Health reports whether the master responds. Readiness checks live capacity in each native pool and connectivity to each configured PHP-FPM socket. Monitor `phrust_pool_queued`, `phrust_pool_overdue`, `phrust_dispatch_seconds` and `phrust_zygote_restarts_total`.',
             ],
             'timeouts' => [
                 'Plan for timeouts',
+                'The proxy examples allow 32 MiB request bodies and use 90-second I/O timeouts. Budget for queueing as well as PHP execution. If you change application or FastCGI deadlines, review the proxy timeout too.',
                 'With in-process workers, an HTTP deadline returns 504 and requests a Zend interrupt. Native calls may block past the deadline. If every live thread is overdue, readiness fails. After 30 seconds in that state the process exits. Use a service manager that restarts failed processes.',
                 'Process workers use a separate watchdog that can kill a blocked child. A request may have already produced side effects. Avoid automatically retrying writes.',
             ],

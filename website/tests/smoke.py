@@ -1,6 +1,7 @@
 """Verify the running site over HTTP. Uses only Python's standard library."""
 from concurrent.futures import ThreadPoolExecutor
 import csv
+from html import unescape
 from html.parser import HTMLParser
 import io
 import json
@@ -138,6 +139,22 @@ def check_differences(page, markdown):
                          for i, name in enumerate(capabilities)]
 
 
+def check_proxies(page, markdown):
+    root = Path(__file__).resolve().parents[2]
+    book = (root / 'docs/deployment.md').read_text()
+    for name, language in [('nginx', 'nginx'), ('apache', 'apache'), ('h2o', 'yaml')]:
+        path = f'/examples/proxies/{name}.conf'
+        assert name in page.ids and path in page.links and ORIGIN + path in markdown
+        example = (root / 'website/public' / path.lstrip('/')).read_bytes()
+        assert get(path, None) == example, path
+        code = example.decode().rstrip()
+        section = page.body.partition(f'<section id="{name}">')[2].partition('</section>')[0]
+        assert code in unescape(section), name
+        block = f'```{language}\n{code}\n```'
+        assert block in markdown and block in book, name
+    print('nginx, Apache and H2O examples match the downloads, HTML, Markdown and book')
+
+
 def check_pages():
     sitemap = ElementTree.fromstring(get('/sitemap.xml', 'application/xml'))
     locations = [item.text for item in sitemap.findall('.//{*}loc')]
@@ -170,7 +187,8 @@ def check_pages():
     assert '/assets/jakub-winkler.jpg' in pages['/about'].assets
     assert 'https://github.com/jakwinkler' in pages['/about'].links
     for query, route in [('Jakub', '/about'), ('session%20isolation', '/compare'), ('single-use', RELEASE_GUIDE),
-                         ('HTTP%20method%20isolation', RELEASE_GUIDE), ('methods%20POST', '/docs/configuration')]:
+                         ('HTTP%20method%20isolation', RELEASE_GUIDE), ('methods%20POST', '/docs/configuration'),
+                         ('nginx%20Apache%20H2O', '/docs/deployment')]:
         hits = json.loads(get('/search.json?q=' + query, 'application/json'))
         assert any(hit['url'] == route for hit in hits)
     index, full = get('/llms.txt', 'text/plain'), get('/llms-full.txt', 'text/plain')
@@ -198,6 +216,8 @@ def check_pages():
             assert track.startswith(b'WEBVTT\n\n') and track.count(b' --> ') == VIDEO_CUES[url]
         if url == RELEASE_GUIDE:
             check_release_guide(pages, body.decode())
+        elif url == '/docs/deployment':
+            check_proxies(pages[url], body.decode())
         elif url == '/compare':
             check_differences(pages[url], body.decode())
     assets = set()

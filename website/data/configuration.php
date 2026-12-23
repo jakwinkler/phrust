@@ -35,6 +35,7 @@ TOML],
         'server' => [
             '[server] Listeners and deadlines',
             'Use a private address behind your reverse proxy. The application and status listeners need different sockets. Addresses are numeric IP and port pairs, such as `127.0.0.1:8080` or `[::1]:8080`.',
+            ['Link', '/docs/deployment#proxy', 'HTTPS examples for nginx, Apache and H2O'],
             ['Table', [
                 ['Setting', 'Default', 'What it controls'],
                 ['`listen`', '`"0.0.0.0:8080"`', 'HTTP/1.1 application traffic. The default accepts connections on all IPv4 interfaces. Use loopback for a proxy on the same host.'],

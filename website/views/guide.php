@@ -23,7 +23,7 @@
     <?php endif ?>
     <p class="lead"><?= h($guide['lead']) ?></p>
     <?php if ($path === '/docs/amphp') require ROOT.'/views/amp-timeline.php' ?>
-    <?php if (in_array($path, ['/docs/configuration', '/docs/amphp'], true)): ?>
+    <?php if (in_array($path, ['/docs/configuration', '/docs/amphp', '/docs/deployment'], true)): ?>
       <details class="section-index">
         <summary>Jump to a section</summary>
         <?php foreach ($guide['sections'] as $id=>$blocks): ?>

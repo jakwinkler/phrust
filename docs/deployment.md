@@ -1,31 +1,164 @@
-# Deploying phrust
+# Deploying Phrust
 
-What to put in front of it, how to stop it, what to watch, and what it will not
-do for you. Written for someone putting a real site behind it.
+## Reverse proxy setup
 
-## Put something in front of it
+Choose **one** HTTPS proxy on the same host as Phrust. Jump to
+[nginx](#nginx), [Apache](#apache) or [H2O](#h2o). Each example accepts
+HTTPS on port 443 and sends HTTP/1.1 to Phrust on port 8080. The proxy
+handles the certificate and any browser-facing HTTP/2 or HTTP/3 support.
 
-**phrust terminates HTTP/1.1 and nothing else.** No TLS, no HTTP/2, no HTTP/3.
-That is a deliberate scope decision, not a gap waiting to be filled, and it
-means phrust is not the outermost thing on a public address.
+Merge these settings into your existing `phrust.toml`. Keep the status
+listener on loopback. Only the application port belongs in the proxy.
 
-Run a reverse proxy — nginx, Caddy, a cloud load balancer — and let it own TLS,
-HTTP/2 and HTTP/3 to the browser. Modern browsers require TLS for HTTP/2 anyway,
-so a proxy is where those belong even for servers that implement them.
+```toml
+[server]
+listen = "127.0.0.1:8080"
+status_listen = "127.0.0.1:9090"
+```
 
-The proxy must pass through whatever your application needs to know it was
-reached over HTTPS. Magento redirects to its secure base URL otherwise, and the
-symptom is an endless redirect loop rather than an error:
+```sh
+phrust serve --config phrust.toml
+```
+
+Forward the whole site so Phrust can serve static files and
+[choose a pool by URL and method](1.1.0.md#http-method-isolation).
+Remove competing PHP handlers and front-controller rewrites from this
+virtual host. If you also use [PHP-FPM routes](fastcgi.md), Phrust
+connects to the FPM socket after selecting a route.
+
+Replace `example.com` and both certificate paths below. Use the certificate
+chain and matching private key for your host. These examples listen on 443
+only. The commands assume Debian 12 and a running proxy service.
+
+### nginx
+
+Save [nginx.conf](https://phrust.dev/examples/proxies/nginx.conf) as
+`/etc/nginx/conf.d/phrust.conf`. Leaving the URI off
+[`proxy_pass`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_pass)
+preserves the original request URI for Phrust.
 
 ```nginx
-location / {
-    proxy_pass       http://127.0.0.1:8080;
-    proxy_set_header Host              $host;
-    proxy_set_header X-Forwarded-Proto $scheme;
-    proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
-    proxy_set_header X-Real-IP         $remote_addr;
+server {
+    listen 443 ssl;
+    server_name example.com;
+    ssl_certificate     /etc/ssl/phrust/example.com.crt;
+    ssl_certificate_key /etc/ssl/phrust/example.com.key;
+
+    client_max_body_size 32m;
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_read_timeout 90s;
+    }
 }
 ```
+
+```sh
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+### Apache
+
+Save [apache.conf](https://phrust.dev/examples/proxies/apache.conf) as
+`/etc/apache2/sites-available/phrust.conf`.
+[Apache mod_proxy](https://httpd.apache.org/docs/2.4/mod/mod_proxy.html)
+preserves the public host with `ProxyPreserveHost On` and adds the
+client address. Move any required `.htaccess` rules into the virtual host
+or your Phrust routing configuration.
+
+```apache
+<VirtualHost *:443>
+    ServerName example.com
+    SSLEngine on
+    SSLCertificateFile /etc/ssl/phrust/example.com.crt
+    SSLCertificateKeyFile /etc/ssl/phrust/example.com.key
+
+    LimitRequestBody 33554432
+    ProxyRequests Off
+    ProxyPreserveHost On
+    RequestHeader set X-Forwarded-Proto "https"
+    RequestHeader unset X-Forwarded-For
+    ProxyAddHeaders On
+    ProxyPass        "/" "http://127.0.0.1:8080/" timeout=90
+    ProxyPassReverse "/" "http://127.0.0.1:8080/"
+</VirtualHost>
+```
+
+```sh
+sudo a2enmod ssl headers proxy proxy_http
+sudo a2ensite phrust.conf
+sudo apache2ctl configtest && sudo systemctl reload apache2
+```
+
+### H2O
+
+Use [h2o.conf](https://phrust.dev/examples/proxies/h2o.conf) as a standalone
+`/etc/h2o/h2o.conf`. On an existing multi-site installation, keep the current
+listeners and merge the new host into `hosts`.
+[H2O](https://h2o.examp1e.net/configure/proxy_directives.html) adds the
+forwarded scheme and client address by default. Its I/O timeout uses
+milliseconds.
+
+```yaml
+listen:
+  port: 443
+  ssl:
+    certificate-file: /etc/ssl/phrust/example.com.crt
+    key-file: /etc/ssl/phrust/example.com.key
+
+limit-request-body: 33554432
+hosts:
+  "example.com":
+    paths:
+      "/":
+        proxy.preserve-host: ON
+        proxy.timeout.io: 90000
+        proxy.reverse.url: http://127.0.0.1:8080/
+```
+
+```sh
+sudo h2o -t -c /etc/h2o/h2o.conf && sudo systemctl reload h2o
+```
+
+### Verify HTTPS
+
+In a second terminal on the proxy host, replace `example.com` with the
+certificate hostname. The final request reaches your local proxy before
+you change DNS.
+
+```sh
+curl -fsS http://127.0.0.1:9090/ready
+curl -i -H 'Host: example.com' http://127.0.0.1:8080/
+curl -i --resolve example.com:443:127.0.0.1 https://example.com/
+```
+
+Expect `ready` and the application page or intended redirect. If only
+the HTTPS request gives a 502, first check that the proxy can reach
+`127.0.0.1:8080`. Verify a real dynamic route and a static file as well.
+
+- **Repeated HTTPS redirects** can mean that the application sees the
+  internal HTTP hop. PHP receives `HTTP_X_FORWARDED_PROTO` and
+  `HTTP_X_FORWARDED_FOR` as headers. `REMOTE_ADDR` identifies the proxy,
+  and the forwarded scheme does not set PHP's `HTTPS` variable. Configure
+  your framework to trust these headers from the known proxy. For Magento,
+  check the HTTPS offload header and secure base URL. Account for extra
+  hops if you put a CDN in front.
+- **Upload limits and timeouts** apply at each hop. The examples match
+  Phrust's 32 MiB request body limit and use 90-second proxy I/O timeouts.
+  Check PHP upload limits and allow time for queueing as well as execution
+  when changing [request deadlines](configuration.md#request-limits).
+
+We tested Phrust 1.1.0 with nginx 1.22.1, Apache 2.4.72 and H2O 2.2.5
+on Debian 12. To repeat the checks with a standalone Linux build, run
+`bash tests/ci/proxies.sh /absolute/path/to/phrust` from the repository root.
+It starts each proxy in a disposable Docker container, creates a temporary
+certificate and checks the host, scheme, client address, method, URI and
+body that reach PHP.
 
 ## Choose a mode before anything else
 
